@@ -69,7 +69,7 @@
             width: 100%; 
             border-collapse: collapse; 
             text-align: center; 
-            white-space: nowrap; /* 防止内容换行导致表格变形 */
+            white-space: nowrap;
         }
 
         th, td { 
@@ -77,11 +77,19 @@
             border-bottom: 1px solid #ffe4e1; 
         }
 
-        th { 
-            background: linear-gradient(45deg, var(--primary-orange), var(--primary-pink));
+        /* ----- 核心修改：统一的贯穿式橙粉色渐变表头 ----- */
+        thead {
+            /* 让表头的渐变背景铺满整个 thead，而不是每个 th 各自渐变 */
+            background-image: linear-gradient(90deg, #ff7e5f 0%, #feb47b 50%, #ff9a9e 100%);
             color: white; 
+        }
+
+        th { 
+            /* 保持背景透明，从而透出上面 thead 的贯穿渐变 */
+            background: transparent; 
             font-weight: 600;
             letter-spacing: 1px;
+            border-bottom: none;
         }
 
         tr:hover { 
@@ -90,17 +98,16 @@
 
         /* 穆祉丞专属高亮样式 */
         tr.highlight-row {
-            background-color: #ffe4e1 !important; /* 高亮粉色背景 */
-            color: #d1115a !important; /* 深粉色文字，确保清晰可见 */
+            background-color: #ffe4e1 !important;
+            color: #d1115a !important;
         }
         tr.highlight-row:hover {
-            background-color: #ffd1dc !important; /* 悬停时颜色略深 */
+            background-color: #ffd1dc !important;
         }
         tr.highlight-row td {
-            font-weight: bold; /* 字体加粗 */
+            font-weight: bold;
         }
 
-        /* 针对长歌名和歌手名的对齐调整 */
         .song-name {
             text-align: left;
             max-width: 200px;
@@ -114,7 +121,6 @@
             color: var(--text-muted);
         }
 
-        /* 覆盖高亮行的歌手颜色，使其在粉色背景下可见 */
         tr.highlight-row .artist-name {
             color: #d1115a;
         }
@@ -186,7 +192,7 @@
                         <th>歌手</th>
                         <th>Power指数</th>
                         <th>和上一名票差</th>
-                        <th>涨幅</th>
+                        <th>本小时涨幅</th>
                         <th>当日涨幅</th>
                     </tr>
                 </thead>
@@ -265,13 +271,14 @@
         }
 
         function renderTable() {
-            const latestTime = globalData[0]['时间'];
-            const latestData = globalData.filter(row => row['时间'] === latestTime);
+            const latestTimeStr = globalData[0]['时间']; 
+            const latestData = globalData.filter(row => row['时间'] === latestTimeStr);
             latestData.sort((a, b) => parseInt(a['排名']) - parseInt(b['排名']));
             
-            document.getElementById('status').innerText = `数据最后更新时间：${latestTime}`;
+            document.getElementById('status').innerText = `数据最后更新时间：${latestTimeStr}`;
 
-            const todayStr = latestTime.split(' ')[0];
+            const currentHourPrefix = latestTimeStr.split(':')[0]; 
+            const todayStr = latestTimeStr.split(' ')[0];
             const todayFirstData = globalData.filter(row => row['时间'].startsWith(todayStr)).pop(); 
 
             const tableBody = document.getElementById('table-body');
@@ -279,17 +286,45 @@
 
             for (let i = 0; i < latestData.length; i++) {
                 const row = latestData[i];
+                const song = row['歌曲'];
                 const power = parseInt(row['Power指数']);
                 
+                // 1. 和上一名票差
                 let rankDiff = '-';
                 if (i > 0) {
                     const prevPower = parseInt(latestData[i-1]['Power指数']);
                     rankDiff = formatNumber(power - prevPower);
                 }
 
+                // 2. 计算本小时涨幅
+                let hourlyGain = '-';
+                const sameHourRecords = globalData.filter(r => r['时间'].startsWith(currentHourPrefix) && r['歌曲'] === song);
+                
+                if (sameHourRecords.length > 1) {
+                    const oldestInHour = sameHourRecords[sameHourRecords.length - 1];
+                    const basePower = parseInt(oldestInHour['Power指数']);
+                    const diff = power - basePower;
+                    hourlyGain = diff > 0 ? `<span class="up">+${formatNumber(diff)}</span>` : formatNumber(diff);
+                } else {
+                    const index = globalData.findIndex(r => r['时间'] === latestTimeStr && r['歌曲'] === song);
+                    if (index !== -1 && index + 1 < globalData.length) {
+                        const prevRecord = globalData.slice(index + 1).find(r => r['歌曲'] === song);
+                        if (prevRecord) {
+                            const basePower = parseInt(prevRecord['Power指数']);
+                            const diff = power - basePower;
+                            hourlyGain = diff > 0 ? `<span class="up">+${formatNumber(diff)}</span>` : formatNumber(diff);
+                        } else {
+                            hourlyGain = 'NEW';
+                        }
+                    } else {
+                        hourlyGain = '-';
+                    }
+                }
+
+                // 3. 计算当日涨幅
                 let dailyGain = '-';
                 if (todayFirstData) {
-                    const songInMorning = globalData.filter(r => r['时间'] === todayFirstData['时间'] && r['歌曲'] === row['歌曲'])[0];
+                    const songInMorning = globalData.filter(r => r['时间'] === todayFirstData['时间'] && r['歌曲'] === song)[0];
                     if (songInMorning) {
                         const morningPower = parseInt(songInMorning['Power指数']);
                         const diff = power - morningPower;
@@ -299,23 +334,19 @@
                     }
                 }
 
-                // 检测歌手是否为穆祉丞
                 const isMuZhicheng = row['歌手'] && row['歌手'].includes('穆祉丞');
 
                 const tr = document.createElement('tr');
-                // 如果是穆祉丞，则添加高亮 class
-                if (isMuZhicheng) {
-                    tr.className = 'highlight-row';
-                }
+                if (isMuZhicheng) tr.className = 'highlight-row';
 
                 tr.innerHTML = `
                     <td><b>${row['排名']}</b></td>
                     <td>${formatRankChange(row['排名变化'])}</td>
-                    <td class="song-name" title="${row['歌曲']}">${row['歌曲']}</td>
+                    <td class="song-name" title="${song}">${song}</td>
                     <td class="artist-name">${row['歌手']}</td>
                     <td><b>${formatNumber(power)}</b></td>
                     <td style="color: var(--text-muted);">${rankDiff !== '-' ? '-' + rankDiff : '-'}</td>
-                    <td class="${row['涨幅'].includes('+') ? 'up' : ''}">${row['涨幅'] === '—' ? '—' : formatNumber(row['涨幅'])}</td>
+                    <td>${hourlyGain}</td>
                     <td>${dailyGain}</td>
                 `;
                 tableBody.appendChild(tr);
@@ -401,7 +432,7 @@
                     scales: {
                         y: { 
                             beginAtZero: true, 
-                            title: { display: true, text: 'Power 涨幅', color: 'var(--text-muted)' },
+                            title: { display: true, text: 'Power 增量', color: 'var(--text-muted)' },
                             grid: { color: '#ffe4e1' }
                         },
                         x: { 
