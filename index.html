@@ -29,37 +29,33 @@
             padding: 20px; 
             min-height: 100vh;
             box-sizing: border-box;
-            position: relative; /* 为水印定位 */
+            position: relative; 
         }
 
-        /* ================= 水印层 ================= */
+        /* ================= 全屏铺满水印 ================= */
         body::before {
-            content: "猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051";
-            position: fixed;
-            top: -50%;
-            left: -50%;
-            width: 200%;
-            height: 200%;
-            z-index: 0; /* 放在最底层 */
+            content: "猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%; 
+            z-index: -1; 
             
-            /* 字体与颜色：使用品牌橙粉色，调整透明度 */
             color: #ff7e5f; 
             opacity: 0.08; 
             font-size: 28px;
             font-weight: bold;
-            line-height: 150px; /* 行间距 */
-            letter-spacing: 20px; /* 字间距 */
+            line-height: 150px; 
+            letter-spacing: 20px; 
             
-            /* 倾斜与排列：斜着铺满整屏 */
-            transform: rotate(-30deg);
-            pointer-events: none; /* 鼠标穿透，不阻挡点击 */
-            white-space: pre-wrap; /* 保留空格自动换行 */
+            transform: rotate(-30deg) scale(1.5); 
+            transform-origin: top left;
+            pointer-events: none; 
+            white-space: pre-wrap; 
+            overflow: hidden;
         }
         /* ========================================= */
-
-        *, *::before, *::after {
-            box-sizing: inherit;
-        }
 
         .container { 
             max-width: 1200px; 
@@ -69,7 +65,7 @@
             border-radius: 16px; 
             box-shadow: 0 10px 30px rgba(255, 126, 95, 0.15); 
             position: relative;
-            z-index: 1; /* 让内容浮在水印上方 */
+            z-index: 1;
         }
 
         h1 { 
@@ -99,7 +95,7 @@
         table { 
             width: 100%; 
             border-collapse: collapse; 
-            text-align: center; 
+            text-align: left; 
             white-space: nowrap; 
             table-layout: fixed; 
         }
@@ -120,6 +116,7 @@
             font-weight: 600;
             letter-spacing: 1px;
             border-bottom: none;
+            text-align: center; 
         }
 
         tbody tr:hover { 
@@ -138,7 +135,6 @@
         }
 
         .merged-cell {
-            text-align: center;
             line-height: 1.4;
         }
         .merged-cell .main-val {
@@ -160,7 +156,6 @@
         }
 
         .song-artist-cell {
-            text-align: left;
             line-height: 1.4;
         }
         .song-artist-cell .song-title {
@@ -277,7 +272,6 @@
             .chart-wrapper { height: 350px; padding: 5px; }
             h2 { font-size: 18px; margin-top: 30px; }
             
-            /* 手机端水印稍微调小一点点 */
             body::before {
                 font-size: 20px;
                 line-height: 100px;
@@ -560,6 +554,7 @@
             if (uniqueTimes.length === 0) return;
             const labels = uniqueTimes.map(t => t.split(' ')[1]);
 
+            // 渲染涨幅图（去掉内部标题）
             const trendCtx = document.getElementById('trendChart').getContext('2d');
             if (trendChartInstance) trendChartInstance.destroy(); 
             
@@ -571,7 +566,7 @@
                     maintainAspectRatio: false,
                     animation: false,
                     plugins: {
-                        title: { display: true, text: '歌曲目涨幅折线', color: '#ff7e5f', font: { size: 20, weight: 'bold' }, padding: { bottom: 20 } },
+                        // 🔥 删除了 title 配置
                         legend: { position: 'bottom', labels: { color: '#4a4a4a', boxWidth: 12, font: {size: 11} } }
                     },
                     scales: {
@@ -581,6 +576,7 @@
                 }
             });
 
+            // 渲染 Power 图（去掉内部标题）
             const powerCtx = document.getElementById('powerChart').getContext('2d');
             if (powerChartInstance) powerChartInstance.destroy();
 
@@ -592,7 +588,7 @@
                     maintainAspectRatio: false,
                     animation: false,
                     plugins: {
-                        title: { display: true, text: '歌曲目 Power 指数折线', color: '#ff7e5f', font: { size: 20, weight: 'bold' }, padding: { bottom: 20 } },
+                        // 🔥 删除了 title 配置
                         legend: { position: 'bottom', labels: { color: '#4a4a4a', boxWidth: 12, font: {size: 11} } }
                     },
                     scales: {
