@@ -10,13 +10,13 @@
         :root {
             --primary-orange: #ff7e5f;
             --primary-pink: #feb47b;
+            --highlight-pink: #eb2f96;
             --bg-color: #fff0f5;
             --card-bg: #ffffff;
             --text-main: #4a4a4a;
             --text-muted: #888;
             --up-color: #ff4d4f;
             --down-color: #52c41a;
-            --new-color: #eb2f96;
             accent-color: #ff7e5f; 
         }
 
@@ -32,21 +32,20 @@
             position: relative; 
         }
 
-        /* ================= 完美铺满全屏的水印层 ================= */
-        /* 使用 SVG 生成的倾斜文字纹理，实现真正的无缝平铺 */
+        /* ================= 极致密集、全屏铺满的水印层 ================= */
         body::before {
             content: "";
-            position: fixed; /* 固定在屏幕上，无视滚动 */
+            position: fixed; 
             top: 0;
             left: 0;
             width: 100vw;
             height: 100vh;
-            z-index: 9999; /* 永远在最顶层 */
-            pointer-events: none; /* 鼠标穿透，不影响任何点击操作 */
+            z-index: 9999; /* 绝对顶层 */
+            pointer-events: none; /* 鼠标穿透 */
             
-            /* 使用内联 SVG 作为背景图案 */
-            background-image: url("data:image/svg+xml,%3Csvg width='240' height='240' xmlns='http://www.w3.org/2000/svg'%3E%3Ctext x='50%25' y='50%25' font-size='16' font-family='sans-serif' font-weight='bold' fill='%23ff7e5f' fill-opacity='0.18' transform='rotate(-30 120 120)' text-anchor='middle' dominant-baseline='middle'%3Emzc051 mzc051%3C/text%3E%3C/svg%3E");
-            background-repeat: repeat; /* 像贴瓷砖一样无限平铺 */
+            /* 缩小 SVG 贴图尺寸，提高文字密度，透明度调低防干扰 */
+            background-image: url("data:image/svg+xml,%3Csvg width='160' height='160' xmlns='http://www.w3.org/2000/svg'%3E%3Ctext x='50%25' y='50%25' font-size='13' font-family='sans-serif' font-weight='bold' fill='%23ff7e5f' fill-opacity='0.12' transform='rotate(-30 80 80)' text-anchor='middle' dominant-baseline='middle'%3Emzc051 mzc051%3C/text%3E%3C/svg%3E");
+            background-repeat: repeat;
             background-position: center center;
         }
         /* ======================================================= */
@@ -168,7 +167,7 @@
 
         .up { color: var(--up-color); font-weight: bold; }
         .down { color: var(--down-color); font-weight: bold; }
-        .new { color: var(--new-color); font-weight: bold; }
+        .new { color: var(--highlight-pink); font-weight: bold; }
         
         .rank-col { min-width: 80px; }
         .gain-divider { color: #ccc; margin: 0 2px; font-weight: normal; }
@@ -327,8 +326,9 @@
         }
 
         function formatGains(hourly, daily) {
-            let hStr = (hourly === 'NEW' || hourly === '-') ? hourly : `<span style="opacity:0.8">${hourly}</span>`;
-            let dStr = daily;
+            // 🔥 颜色区分：小时涨幅用橙色，当日涨幅用粉色
+            let hStr = (hourly === 'NEW' || hourly === '-') ? hourly : `<span style="color: var(--primary-orange); font-weight: bold;">${hourly}</span>`;
+            let dStr = (daily === 'NEW' || daily === '-') ? daily : `<span style="color: var(--highlight-pink); font-weight: bold;">${daily}</span>`;
             
             if (hStr && dStr && hStr !== '-') {
                 return `${hStr}<br><span class="gain-divider">/</span>${dStr}`; 
@@ -426,7 +426,7 @@
                     const oldestInHour = sameHourRecords[sameHourRecords.length - 1];
                     const basePower = parseInt(oldestInHour['Power指数']);
                     const diff = power - basePower;
-                    hourlyGain = diff > 0 ? `<span class="up">+${formatNumber(diff)}</span>` : formatNumber(diff);
+                    hourlyGain = diff > 0 ? `+${formatNumber(diff)}` : formatNumber(diff);
                 } else {
                     const index = globalData.findIndex(r => r['时间'] === latestTimeStr && r['歌曲'] === song);
                     if (index !== -1 && index + 1 < globalData.length) {
@@ -434,7 +434,7 @@
                         if (prevRecord) {
                             const basePower = parseInt(prevRecord['Power指数']);
                             const diff = power - basePower;
-                            hourlyGain = diff > 0 ? `<span class="up">+${formatNumber(diff)}</span>` : formatNumber(diff);
+                            hourlyGain = diff > 0 ? `+${formatNumber(diff)}` : formatNumber(diff);
                         } else {
                             hourlyGain = 'NEW';
                         }
@@ -449,7 +449,7 @@
                     if (songInMorning) {
                         const morningPower = parseInt(songInMorning['Power指数']);
                         const diff = power - morningPower;
-                        dailyGain = diff > 0 ? `<span class="up">+${formatNumber(diff)}</span>` : formatNumber(diff);
+                        dailyGain = diff > 0 ? `+${formatNumber(diff)}` : formatNumber(diff);
                     } else {
                         dailyGain = "NEW"; 
                     }
@@ -492,7 +492,6 @@
 
         function renderCharts(selectedDate) {
             const dayData = globalData.filter(r => r['时间'].startsWith(selectedDate));
-            const uniqueTimes = [...new Set(dayData.map(r => r['时间']))].sort();
             const songs = [...new Set(dayData.map(r => r['歌曲']))];
             
             const colors = ['#ff7e5f', '#feb47b', '#ff9a9e', '#fecfef', '#ffb199', '#ff6a88', '#ff99ac', '#fbc2eb', '#ff758c', '#ff7eb3'];
@@ -500,12 +499,22 @@
             const trendDatasets = [];
             const powerDatasets = [];
 
+            // 🔥 强制生成 24 小时的横轴 (00:00 到 23:00)
+            const labels = [];
+            for (let h = 0; h < 24; h++) {
+                labels.push(`${h.toString().padStart(2, '0')}:00`);
+            }
+
             songs.forEach((song, index) => {
                 const trendData = [];
                 const powerData = [];
 
-                uniqueTimes.forEach(time => {
-                    const row = dayData.find(r => r['时间'] === time && r['歌曲'] === song);
+                // 按照 24 小时遍历，匹配数据
+                for (let h = 0; h < 24; h++) {
+                    const hourPrefix = `${selectedDate} ${h.toString().padStart(2, '0')}:`;
+                    // 找到当前小时内的第一条记录（防止15分钟一抓出现多个点）
+                    const row = dayData.find(r => r['时间'].startsWith(hourPrefix) && r['歌曲'] === song);
+                    
                     if (row) {
                         const gain = row['涨幅'];
                         trendData.push((gain === '—' || gain === 'NEW') ? 0 : parseInt(gain));
@@ -514,7 +523,7 @@
                         trendData.push(null);
                         powerData.push(null);
                     }
-                });
+                }
 
                 const color = colors[index % colors.length];
 
@@ -538,9 +547,6 @@
                     spanGaps: true
                 });
             });
-
-            if (uniqueTimes.length === 0) return;
-            const labels = uniqueTimes.map(t => t.split(' ')[1]);
 
             // 渲染涨幅图
             const trendCtx = document.getElementById('trendChart').getContext('2d');
