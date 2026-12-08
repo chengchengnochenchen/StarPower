@@ -77,15 +77,12 @@
             border-bottom: 1px solid #ffe4e1; 
         }
 
-        /* ----- 核心修改：统一的贯穿式橙粉色渐变表头 ----- */
         thead {
-            /* 让表头的渐变背景铺满整个 thead，而不是每个 th 各自渐变 */
             background-image: linear-gradient(90deg, #ff7e5f 0%, #feb47b 50%, #ff9a9e 100%);
             color: white; 
         }
 
         th { 
-            /* 保持背景透明，从而透出上面 thead 的贯穿渐变 */
             background: transparent; 
             font-weight: 600;
             letter-spacing: 1px;
@@ -129,34 +126,57 @@
         .down { color: var(--down-color); font-weight: bold; }
         .new { color: var(--new-color); font-weight: bold; }
         
+        /* 日期选择器专属样式 */
         .chart-controls {
             display: flex;
             justify-content: center;
             align-items: center;
             margin-bottom: 20px;
-            gap: 10px;
+            gap: 12px;
         }
 
         .chart-controls label {
             font-weight: bold;
-            color: var(--primary-orange);
+            color: #fff;
+            background: linear-gradient(90deg, #ff7e5f, #feb47b);
+            padding: 8px 16px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(255, 126, 95, 0.2);
         }
 
-        .chart-controls input[type="date"] {
+        input[type="date"] {
             padding: 8px 12px;
-            border: 1px solid var(--primary-pink);
+            border: 2px solid #ff9a9e;
             border-radius: 8px;
             font-size: 16px;
-            color: var(--text-main);
+            font-family: inherit;
+            color: var(--primary-orange);
+            font-weight: bold;
             outline: none;
-            background-color: #fff9fa;
+            background-color: #fff;
             cursor: pointer;
             transition: all 0.3s ease;
+            box-shadow: 0 2px 5px rgba(255, 126, 95, 0.1);
         }
 
-        .chart-controls input[type="date"]:focus {
+        input[type="date"]:hover {
             border-color: var(--primary-orange);
-            box-shadow: 0 0 8px rgba(255, 126, 95, 0.3);
+            box-shadow: 0 4px 12px rgba(255, 126, 95, 0.25);
+            transform: translateY(-1px);
+        }
+
+        input[type="date"]:focus {
+            border-color: var(--primary-orange);
+            box-shadow: 0 0 10px rgba(255, 126, 95, 0.4);
+        }
+
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            cursor: pointer;
+            opacity: 0.6;
+            transition: opacity 0.2s;
+        }
+        input[type="date"]::-webkit-calendar-picker-indicator:hover {
+            opacity: 1;
         }
 
         .chart-wrapper { 
@@ -186,6 +206,8 @@
             <table>
                 <thead>
                     <tr>
+                        <!-- 新增：时间放在第一位 -->
+                        <th>时间</th>
                         <th>排名</th>
                         <th>排名变化</th>
                         <th>歌曲</th>
@@ -284,6 +306,9 @@
             const tableBody = document.getElementById('table-body');
             tableBody.innerHTML = '';
 
+            // 截取时间的 HH:mm 部分
+            const timeOnly = latestTimeStr.split(' ')[1] || latestTimeStr;
+
             for (let i = 0; i < latestData.length; i++) {
                 const row = latestData[i];
                 const song = row['歌曲'];
@@ -340,6 +365,7 @@
                 if (isMuZhicheng) tr.className = 'highlight-row';
 
                 tr.innerHTML = `
+                    <td>${timeOnly}</td> <!-- 新增：时间显示在最前 -->
                     <td><b>${row['排名']}</b></td>
                     <td>${formatRankChange(row['排名变化'])}</td>
                     <td class="song-name" title="${song}">${song}</td>
