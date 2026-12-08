@@ -32,34 +32,33 @@
             position: relative; 
         }
 
-        /* ================= 顶层密集水印 ================= */
+        /* ================= 终极密集水印 ================= */
         body::before {
-            /* 多写几遍填满内容 */
-            content: "猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051 猫总裁051";
-            position: fixed; /* 固定在整个浏览器窗口，拖动滚动条也不跑 */
+            /* 填满更密集的文本 */
+            content: "mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051";
+            position: fixed; 
             top: -50%;
             left: -50%;
             width: 200%;
             height: 200%;
             
-            z-index: 9999; /* 最顶层 */
+            z-index: 9999; /* 绝对最顶层 */
             
-            /* 字体样式 */
-            color: #ff7e5f; 
-            opacity: 0.15; /* 透明度调高，更明显 */
-            font-size: 16px; /* 字体改小 */
+            /* 颜色与排版优化 */
+            color: #ff7e5f; /* 橙粉色 */
+            opacity: 0.12; /* 降低一点透明度防止太刺眼，但依然可见 */
+            font-size: 14px; /* 字体改小 */
             font-weight: bold;
-            line-height: 100px; /* 行高缩小，变得更密集 */
-            letter-spacing: 10px; /* 字距缩小 */
+            line-height: 50px; /* 行高大幅缩小，变得更密集 */
+            letter-spacing: 5px; /* 字距缩小 */
             
-            /* 倾斜铺满 */
             transform: rotate(-30deg);
             pointer-events: none; /* 鼠标穿透，不阻挡任何操作 */
             white-space: pre-wrap; 
             overflow: hidden;
             
-            /* 增加一点白色发光，在白卡片上也能看清 */
-            text-shadow: 0px 0px 2px rgba(255, 255, 255, 0.8);
+            /* 加一点白色发光，确保在深色/浅色背景上都清晰 */
+            text-shadow: 0px 0px 3px rgba(255, 255, 255, 0.9);
         }
         /* ========================================= */
 
@@ -71,7 +70,7 @@
             border-radius: 16px; 
             box-shadow: 0 10px 30px rgba(255, 126, 95, 0.15); 
             position: relative;
-            z-index: 1; /* 内容层级低于水印 */
+            z-index: 1; 
         }
 
         h1 { 
@@ -278,11 +277,11 @@
             .chart-wrapper { height: 350px; padding: 5px; }
             h2 { font-size: 18px; margin-top: 30px; }
             
-            /* 手机端水印再小一点，防太密 */
+            /* 手机端水印更小 */
             body::before {
-                font-size: 12px;
-                line-height: 80px;
-                letter-spacing: 5px;
+                font-size: 10px;
+                line-height: 40px;
+                letter-spacing: 2px;
             }
         }
     </style>
