@@ -9,19 +9,133 @@
     <!-- 引入 PapaParse 用于解析 CSV 文件 -->
     <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
     <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f4f7f6; color: #333; margin: 0; padding: 20px; }
-        .container { max-width: 1200px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-        h1 { text-align: center; color: #1db954; margin-bottom: 20px; }
-        .table-wrapper { overflow-x: auto; margin-bottom: 30px; }
-        table { width: 100%; border-collapse: collapse; text-align: center; }
-        th, td { padding: 12px; border-bottom: 1px solid #ddd; }
-        th { background-color: #1db954; color: white; font-weight: bold; }
-        tr:hover { background-color: #f1f1f1; }
-        .up { color: #e74c3c; font-weight: bold; } /* 排名上升/涨幅为正显示红色 */
-        .down { color: #2ecc71; font-weight: bold; } /* 排名下降显示绿色 */
-        .new { color: #3498db; font-weight: bold; }
-        .chart-wrapper { width: 100%; height: 400px; margin-top: 20px; }
-        .status { text-align: center; margin-bottom: 10px; font-size: 14px; color: #666; }
+        /* 橙粉色主题配色 */
+        :root {
+            --primary-orange: #ff7e5f;
+            --primary-pink: #feb47b;
+            --bg-color: #fff0f5;
+            --card-bg: #ffffff;
+            --text-main: #4a4a4a;
+            --text-muted: #888;
+            --up-color: #ff4d4f;
+            --down-color: #52c41a;
+            --new-color: #eb2f96;
+        }
+
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; 
+            background-color: var(--bg-color);
+            background-image: linear-gradient(135deg, #fff0f5 0%, #ffe4e1 100%);
+            color: var(--text-main); 
+            margin: 0; 
+            padding: 20px; 
+            min-height: 100vh;
+        }
+
+        .container { 
+            max-width: 1200px; 
+            margin: 0 auto; 
+            background: var(--card-bg); 
+            padding: 30px; 
+            border-radius: 16px; 
+            box-shadow: 0 10px 30px rgba(255, 126, 95, 0.15); 
+        }
+
+        h1 { 
+            text-align: center; 
+            background: -webkit-linear-gradient(45deg, var(--primary-orange), var(--primary-pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            font-size: 28px;
+            font-weight: 800;
+        }
+
+        .status { 
+            text-align: center; 
+            margin-bottom: 25px; 
+            font-size: 14px; 
+            color: var(--text-muted); 
+        }
+
+        .table-wrapper { 
+            overflow-x: auto; 
+            margin-bottom: 40px; 
+            border-radius: 12px;
+            border: 1px solid #ffe4e1;
+        }
+
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            text-align: center; 
+        }
+
+        th, td { 
+            padding: 15px 12px; 
+            border-bottom: 1px solid #ffe4e1; 
+        }
+
+        th { 
+            background: linear-gradient(45deg, var(--primary-orange), var(--primary-pink));
+            color: white; 
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        tr:hover { 
+            background-color: #fff9fa; 
+        }
+
+        .up { color: var(--up-color); font-weight: bold; }
+        .down { color: var(--down-color); font-weight: bold; }
+        .new { color: var(--new-color); font-weight: bold; }
+        
+        .chart-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 10px;
+        }
+
+        .chart-controls label {
+            font-weight: bold;
+            color: var(--primary-orange);
+        }
+
+        .chart-controls input[type="date"] {
+            padding: 8px 12px;
+            border: 1px solid var(--primary-pink);
+            border-radius: 8px;
+            font-size: 16px;
+            color: var(--text-main);
+            outline: none;
+            background-color: #fff9fa;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .chart-controls input[type="date"]:focus {
+            border-color: var(--primary-orange);
+            box-shadow: 0 0 8px rgba(255, 126, 95, 0.3);
+        }
+
+        .chart-wrapper { 
+            width: 100%; 
+            height: 450px; 
+            padding: 15px;
+            background: #fff;
+            border-radius: 12px;
+            border: 1px solid #ffe4e1;
+        }
+        
+        h2 {
+            text-align: center; 
+            margin-top: 40px; 
+            color: var(--primary-orange);
+            font-size: 22px;
+        }
     </style>
 </head>
 <body>
@@ -37,9 +151,9 @@
                         <th>排名</th>
                         <th>排名变化</th>
                         <th>Power指数</th>
+                        <th>和上一名票差</th>
                         <th>涨幅</th>
                         <th>当日涨幅</th>
-                        <th>和上一名票差</th>
                     </tr>
                 </thead>
                 <tbody id="table-body">
@@ -49,22 +163,29 @@
         </div>
 
         <!-- 折线图表 -->
-        <h2 style="text-align: center; margin-top: 40px;">TOP10 涨幅对比 (近24小时)</h2>
+        <h2>TOP10 涨幅对比</h2>
+        
+        <!-- 日期选择器 -->
+        <div class="chart-controls">
+            <label for="date-picker">选择日期：</label>
+            <input type="date" id="date-picker">
+        </div>
+
         <div class="chart-wrapper">
             <canvas id="trendChart"></canvas>
         </div>
     </div>
 
     <script>
-        // 配置 CSV 文件路径，如果改了文件名请在此处修改
         const CSV_FILE = 'star_power_top10.csv';
+        let globalData = []; // 全局缓存数据
+        let isChartInitialized = false;
 
-        // 格式化数字（加千分位）
         function formatNumber(num) {
+            if (isNaN(num)) return num;
             return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
         }
 
-        // 处理排名变化显示
         function formatRankChange(change) {
             if (change === 'NEW') return `<span class="new">NEW</span>`;
             if (change === '0') return '-';
@@ -74,10 +195,9 @@
             return change;
         }
 
-        // 获取所有数据并按时间分组
         async function loadData() {
             try {
-                const response = await fetch(CSV_FILE + '?t=' + new Date().getTime()); // 加时间戳防止缓存
+                const response = await fetch(CSV_FILE + '?t=' + new Date().getTime());
                 if (!response.ok) throw new Error('无法读取CSV文件');
                 const csvText = await response.text();
                 
@@ -85,35 +205,41 @@
                     header: true,
                     skipEmptyLines: true,
                     complete: function(results) {
-                        const data = results.data;
-                        if (data.length === 0) {
+                        globalData = results.data;
+                        if (globalData.length === 0) {
                             document.getElementById('status').innerText = "目前还没有数据记录。";
                             return;
                         }
-                        renderDashboard(data);
+                        
+                        // 按时间倒序
+                        globalData.sort((a, b) => new Date(b['时间']) - new Date(a['时间']));
+                        
+                        renderTable();
+                        initDatePicker();
+                        
+                        // 如果是第一次加载，默认绘制最新一天的图表
+                        if (!isChartInitialized) {
+                            const latestDate = globalData[0]['时间'].split(' ')[0];
+                            document.getElementById('date-picker').value = latestDate;
+                            renderChart(latestDate);
+                            isChartInitialized = true;
+                        }
                     }
                 });
             } catch (error) {
-                document.getElementById('status').innerText = "加载失败: " + error.message + " (请确认 CSV 文件已生成且与网页在同目录)";
+                document.getElementById('status').innerText = "加载失败: " + error.message;
             }
         }
 
-        function renderDashboard(data) {
-            // 按时间倒序排列，最新的在前面
-            data.sort((a, b) => new Date(b['时间']) - new Date(a['时间']));
-            
-            const latestTime = data[0]['时间'];
-            const latestData = data.filter(row => row['时间'] === latestTime);
-            
-            // 按排名正序排序
+        function renderTable() {
+            const latestTime = globalData[0]['时间'];
+            const latestData = globalData.filter(row => row['时间'] === latestTime);
             latestData.sort((a, b) => parseInt(a['排名']) - parseInt(b['排名']));
-
+            
             document.getElementById('status').innerText = `数据最后更新时间：${latestTime}`;
 
-            // 计算“当日涨幅”和“上一名票差”
-            // 找到今天0点的数据作为基准
             const todayStr = latestTime.split(' ')[0];
-            const todayFirstData = data.filter(row => row['时间'].startsWith(todayStr)).pop(); // 取今天最早的一条
+            const todayFirstData = globalData.filter(row => row['时间'].startsWith(todayStr)).pop(); 
 
             const tableBody = document.getElementById('table-body');
             tableBody.innerHTML = '';
@@ -122,57 +248,76 @@
                 const row = latestData[i];
                 const power = parseInt(row['Power指数']);
                 
-                // 1. 计算和上一名的票差 (当前名次的票 - 上一名的票)
                 let rankDiff = '-';
                 if (i > 0) {
                     const prevPower = parseInt(latestData[i-1]['Power指数']);
                     rankDiff = formatNumber(power - prevPower);
                 }
 
-                // 2. 计算当日涨幅
                 let dailyGain = '-';
                 if (todayFirstData) {
-                    // 在最早的数据中找这首歌
-                    const songInMorning = data.filter(r => r['时间'] === todayFirstData['时间'] && r['歌曲'] === row['歌曲'])[0];
+                    const songInMorning = globalData.filter(r => r['时间'] === todayFirstData['时间'] && r['歌曲'] === row['歌曲'])[0];
                     if (songInMorning) {
                         const morningPower = parseInt(songInMorning['Power指数']);
-                        dailyGain = formatNumber(power - morningPower);
+                        const diff = power - morningPower;
+                        dailyGain = diff > 0 ? `<span class="up">+${formatNumber(diff)}</span>` : formatNumber(diff);
                     } else {
-                        dailyGain = "NEW"; // 今天才入榜
+                        dailyGain = "NEW"; 
                     }
                 }
 
-                // 渲染表格行
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
-                    <td>${row['排名']}</td>
+                    <td><b>${row['排名']}</b></td>
                     <td>${formatRankChange(row['排名变化'])}</td>
                     <td><b>${formatNumber(power)}</b></td>
+                    <td style="color: var(--text-muted);">${rankDiff !== '-' ? '-' + rankDiff : '-'}</td>
                     <td class="${row['涨幅'].includes('+') ? 'up' : ''}">${row['涨幅'] === '—' ? '—' : formatNumber(row['涨幅'])}</td>
                     <td>${dailyGain}</td>
-                    <td>${rankDiff}</td>
                 `;
                 tableBody.appendChild(tr);
             }
-
-            // 绘制折线图
-            renderChart(data);
         }
 
-        function renderChart(data) {
-            // 取最近 24 次的数据用于画图（假设每小时1次）
-            const uniqueTimes = [...new Set(data.map(r => r['时间']))].slice(0, 24).reverse();
+        // 初始化日期选择器
+        function initDatePicker() {
+            const datePicker = document.getElementById('date-picker');
             
-            // 提取所有出现过的歌曲
-            const songs = [...new Set(data.map(r => r['歌曲']))];
-            const colors = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40', '#E7E9ED', '#8e44ad', '#2ecc71', '#e74c3c'];
+            // 获取所有存在的日期并去重
+            const uniqueDates = [...new Set(globalData.map(r => r['时间'].split(' ')[0]))];
+            
+            // 限制最大可选日期为最新数据那天，防止选出空数据
+            datePicker.max = uniqueDates[0];
+            
+            // 监听日期变化
+            datePicker.addEventListener('change', function(e) {
+                const selectedDate = e.target.value;
+                if (selectedDate) {
+                    renderChart(selectedDate);
+                }
+            });
+        }
+
+        // 根据选中的日期渲染图表
+        function renderChart(selectedDate) {
+            // 筛选出选中那天的全部数据
+            const dayData = globalData.filter(r => r['时间'].startsWith(selectedDate));
+            
+            // 获取该天的所有时间点（按时间正序）
+            const uniqueTimes = [...new Set(dayData.map(r => r['时间']))].sort();
+            
+            // 获取该天出现的所有歌曲
+            const songs = [...new Set(dayData.map(r => r['歌曲']))];
+            
+            // 橙粉色系调色盘
+            const colors = ['#ff7e5f', '#feb47b', '#ff9a9e', '#fecfef', '#ffb199', '#ff6a88', '#ff99ac', '#fbc2eb', '#ff758c', '#ff7eb3'];
 
             const datasets = songs.map((song, index) => {
                 const chartData = uniqueTimes.map(time => {
-                    const row = data.find(r => r['时间'] === time && r['歌曲'] === song);
+                    const row = dayData.find(r => r['时间'] === time && r['歌曲'] === song);
                     if (!row) return null;
                     const gain = row['涨幅'];
-                    if (gain === '—' || gain === 'NEW') return 0; // 新入榜或暂无涨幅显示为0
+                    if (gain === '—' || gain === 'NEW') return 0; 
                     return parseInt(gain);
                 });
 
@@ -182,23 +327,42 @@
                     borderColor: colors[index % colors.length],
                     backgroundColor: colors[index % colors.length] + '33',
                     borderWidth: 2,
-                    tension: 0.3,
-                    spanGaps: true // 跨过缺失数据
+                    pointRadius: 4,
+                    pointHoverRadius: 7,
+                    tension: 0.4,
+                    spanGaps: true
                 };
             });
 
             const ctx = document.getElementById('trendChart').getContext('2d');
-            new Chart(ctx, {
+            if (window.myChart) {
+                window.myChart.destroy(); // 销毁旧图表
+            }
+            
+            // 如果没有数据（理论上不会发生，因为限制了 max 日期）
+            if (uniqueTimes.length === 0) {
+                return;
+            }
+
+            window.myChart = new Chart(ctx, {
                 type: 'line',
                 data: {
-                    labels: uniqueTimes,
+                    labels: uniqueTimes.map(t => t.split(' ')[1]), // 只显示时分，如 "08:00"
                     datasets: datasets
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: {
-                        legend: { position: 'bottom' },
+                        title: {
+                            display: true,
+                            text: `${selectedDate} 各曲目涨幅曲线`,
+                            color: 'var(--text-muted)'
+                        },
+                        legend: { 
+                            position: 'bottom',
+                            labels: { color: '#4a4a4a' }
+                        },
                         tooltip: {
                             callbacks: {
                                 label: function(context) {
@@ -208,17 +372,46 @@
                         }
                     },
                     scales: {
-                        y: { beginAtZero: true, title: { display: true, text: 'Power 涨幅' } },
-                        x: { title: { display: true, text: '时间' } }
+                        y: { 
+                            beginAtZero: true, 
+                            title: { display: true, text: 'Power 涨幅', color: 'var(--text-muted)' },
+                            grid: { color: '#ffe4e1' }
+                        },
+                        x: { 
+                            title: { display: true, text: '时间', color: 'var(--text-muted)' },
+                            grid: { display: false }
+                        }
                     }
                 }
             });
         }
 
-        // 页面加载后执行
         window.onload = loadData;
-        // 每 5 分钟自动刷新一次网页数据
-        setInterval(loadData, 5 * 60 * 1000);
+        // 只刷新表格数据，不重置用户选择的图表日期
+        setInterval(async () => {
+            try {
+                const response = await fetch(CSV_FILE + '?t=' + new Date().getTime());
+                const csvText = await response.text();
+                Papa.parse(csvText, {
+                    header: true,
+                    skipEmptyLines: true,
+                    complete: function(results) {
+                        if (results.data.length > 0) {
+                            globalData = results.data.sort((a, b) => new Date(b['时间']) - new Date(a['时间']));
+                            renderTable(); // 只更新表格
+                            
+                            // 如果当前选择的是最新日期，则同步更新图表
+                            const datePicker = document.getElementById('date-picker');
+                            if (datePicker.value === globalData[0]['时间'].split(' ')[0]) {
+                                renderChart(datePicker.value);
+                            }
+                        }
+                    }
+                });
+            } catch (e) {
+                console.log("自动刷新失败", e);
+            }
+        }, 5 * 60 * 1000); 
     </script>
 </body>
 </html>
