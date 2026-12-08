@@ -13,43 +13,44 @@ HEADERS = ["时间", "排名", "排名变化", "歌曲", "歌手", "Power指数"
 
 
 def fetch_rendered_text():
-    max_retries = 3  # 最多重试 3 次
+    max_retries = 2
     for attempt in range(1, max_retries + 1):
         print(f"尝试加载页面 (第 {attempt}/{max_retries} 次)...")
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
             context = browser.new_context(
-                user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+                user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+                viewport={"width": 1280, "height": 800}
             )
+
+            # 拦截图片、视频、字体、样式表，加速加载
+            context.route("**/*",
+                          lambda route: route.abort() if route.request.resource_type in ["image", "media", "font",
+                                                                                         "stylesheet"] else route.continue_())
+
             page = context.new_page()
             try:
-                # 1. 优化加载策略：把 networkidle 改成 domcontentloaded，并且设置 45 秒超时
-                page.goto(URL, wait_until="domcontentloaded", timeout=45000)
-
-                # 2. 给页面留出额外 8 秒的时间去异步加载数据和渲染
-                page.wait_for_timeout(8000)
+                page.goto(URL, wait_until="domcontentloaded", timeout=30000)
+                page.wait_for_timeout(3000)
                 text = page.inner_text("body")
 
-                # 如果成功抓到了关键内容，就返回
                 if "Power指数" in text:
                     browser.close()
                     return text
                 else:
-                    print(f"⚠️ 页面加载了，但没有找到 'Power指数'。可能被拦截或还在加载。")
+                    print("⚠️ 页面加载了，但未找到数据。")
                     if attempt == max_retries:
-                        # 最后一次失败，截图保存现场
                         page.screenshot(path="debug_error.png", full_page=True)
                         browser.close()
                         return text
             except Exception as e:
                 print(f"❌ 第 {attempt} 次请求失败: {e}")
                 if attempt == max_retries:
-                    print("所有重试均失败，放弃本次抓取。")
                     browser.close()
                     return ""
 
             browser.close()
-            time.sleep(5)  # 失败后等 5 秒再重试
+            time.sleep(2)
     return ""
 
 
@@ -84,14 +85,29 @@ def parse_top10(text):
 def load_last_snapshot():
     if not os.path.exists(CSV_FILE):
         return {}
-    with open(CSV_FILE, encoding="utf-8-sig") as f:
-        rows = list(csv.DictReader(f))
+
+    rows = []
+    # 🔥 核心修复：尝试用 utf-8-sig 读，如果报错，说明文件是 GBK 的，用 gb18030 强行读
+    try:
+        with open(CSV_FILE, encoding="utf-8-sig") as f:
+            rows = list(csv.DictReader(f))
+    except UnicodeDecodeError:
+        print("检测到旧 CSV 编码不是 UTF-8，正在尝试用 GBK 兼容读取...")
+        with open(CSV_FILE, encoding="gb18030", errors="ignore") as f:
+            rows = list(csv.DictReader(f))
+
     if not rows:
         return {}
-    last_ts = max(r["时间"] for r in rows)
+
+    # 拿到所有行里的最大时间（最新时间）
+    try:
+        last_ts = max(r["时间"] for r in rows if r.get("时间"))
+    except Exception:
+        return {}
+
     snapshot = {}
     for r in rows:
-        if r["时间"] == last_ts:
+        if r.get("时间") == last_ts:
             try:
                 snapshot[r["歌曲"]] = {"rank": int(r["排名"]), "power": int(r["Power指数"])}
             except:
@@ -106,11 +122,9 @@ def main():
 
     if not current:
         print("⚠️ 未解析到任何数据。")
-        # 如果完全没有数据，为了保证网页不报错，只生成带表头的空文件
         if not os.path.exists(CSV_FILE):
             with open(CSV_FILE, "w", newline="", encoding="utf-8-sig") as f:
                 csv.writer(f).writerow(HEADERS)
-        # 退出码为 0，防止 GitHub Actions 报大红叉（我们只要文件不挂就行）
         return
 
     last_snapshot = load_last_snapshot()
