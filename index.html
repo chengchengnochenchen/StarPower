@@ -72,12 +72,15 @@
             width: 100%; 
             border-collapse: collapse; 
             text-align: center; 
-            white-space: nowrap;
+            /* 桌面端保持不换行，手机端会自动覆盖为允许换行 */
+            white-space: nowrap; 
+            table-layout: fixed; /* 强制表格均分宽度，防止溢出 */
         }
 
         th, td { 
-            padding: 15px 12px; 
+            padding: 15px 8px; 
             border-bottom: 1px solid #ffe4e1; 
+            word-wrap: break-word; /* 允许长单词换行 */
         }
 
         thead {
@@ -133,8 +136,6 @@
         /* 歌曲与歌手合并的排版 */
         .song-artist-cell {
             text-align: left;
-            max-width: 250px;
-            white-space: normal;
             line-height: 1.4;
         }
         .song-artist-cell .song-title {
@@ -155,8 +156,8 @@
         .down { color: var(--down-color); font-weight: bold; }
         .new { color: var(--new-color); font-weight: bold; }
         
-        .rank-col { min-width: 90px; }
-        .gain-divider { color: #ccc; margin: 0 4px; font-weight: normal; }
+        .rank-col { min-width: 80px; }
+        .gain-divider { color: #ccc; margin: 0 2px; font-weight: normal; }
 
         .chart-controls {
             display: flex;
@@ -225,22 +226,39 @@
             font-size: 22px;
         }
 
-        /* ================= 移动端专属优化 ================= */
+        /* ================= 移动端专属优化（强制不滑动，完全显示） ================= */
         @media (max-width: 768px) {
             body { padding: 10px; }
-            .container { padding: 15px; border-radius: 12px; }
-            h1 { font-size: 22px; margin-top: 10px; }
+            .container { padding: 10px; border-radius: 12px; }
+            h1 { font-size: 20px; margin-top: 10px; }
 
+            /* 手机端打破 nowrap 限制，允许文字换行 */
+            table { 
+                white-space: normal; 
+            }
+
+            /* 极度压缩内边距 */
             th, td { 
-                padding: 10px 8px;
-                font-size: 13px;
+                padding: 8px 4px; 
+                font-size: 12px;
             }
             
-            .merged-cell .main-val { font-size: 14px; }
-            .merged-cell .sub-val { font-size: 11px; }
+            /* 表头字体更小，防换行错位 */
+            th { font-size: 11px; letter-spacing: 0; }
+
+            .rank-col { min-width: auto; }
+
+            /* 针对手机端的列宽比例分配，让歌曲名有更多空间 */
+            th:nth-child(1), td:nth-child(1) { width: 22%; }
+            th:nth-child(2), td:nth-child(2) { width: 36%; }
+            th:nth-child(3), td:nth-child(3) { width: 22%; }
+            th:nth-child(4), td:nth-child(4) { width: 20%; }
+
+            .merged-cell .main-val { font-size: 13px; }
+            .merged-cell .sub-val { font-size: 10px; }
             
-            .song-artist-cell .song-title { font-size: 14px; }
-            .song-artist-cell .artist-name { font-size: 11px; }
+            .song-artist-cell .song-title { font-size: 13px; line-height: 1.2; }
+            .song-artist-cell .artist-name { font-size: 10px; margin-top: 2px; }
 
             .chart-controls {
                 flex-direction: column;
@@ -267,9 +285,9 @@
                     <tr>
                         <th class="rank-col">排名(变化)</th>
                         <th>歌曲(歌手)</th>
-                        <!-- 合并的 Power 指数和票差 -->
-                        <th>Power指数(票差)</th>
-                        <th>涨幅(本小时/当日)</th> 
+                        <!-- 精简表头文字 -->
+                        <th>指数(票差)</th>
+                        <th>涨幅(小时/日)</th> 
                     </tr>
                 </thead>
                 <tbody id="table-body">
@@ -320,7 +338,7 @@
             let dStr = daily;
             
             if (hStr && dStr && hStr !== '-') {
-                return `${hStr}<span class="gain-divider">/</span>${dStr}`;
+                return `${hStr}<br><span class="gain-divider">/</span>${dStr}`; // 手机端窄，直接换行或用 / 分隔
             }
             if (hStr && hStr !== '-') return hStr;
             if (dStr && dStr !== '-') return dStr;
@@ -405,6 +423,7 @@
                 let rankDiff = '-';
                 if (i > 0) {
                     const prevPower = parseInt(latestData[i-1]['Power指数']);
+                    // 🔥 优化：删除了“落后”两个字，直接显示负数，极大节省空间
                     rankDiff = formatNumber(power - prevPower);
                 }
 
@@ -448,10 +467,10 @@
                 const tr = document.createElement('tr');
                 if (isMuZhicheng) tr.className = 'highlight-row';
 
-                // 合并 Power 和 票差
+                // 合并 Power 和 票差 (票差只显示负数数值)
                 const powerAndDiffHtml = `
                     <div class="main-val">${formatNumber(power)}</div>
-                    <div class="sub-val">${rankDiff !== '-' ? '落后 ' + rankDiff : '-'}</div>
+                    <div class="sub-val">${rankDiff !== '-' ? rankDiff : '-'}</div>
                 `;
 
                 tr.innerHTML = `
