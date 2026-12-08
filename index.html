@@ -32,7 +32,7 @@
             position: relative; 
         }
 
-        /* ================= 极致密集、全屏铺满的水印层 ================= */
+        /* ================= 水印层 ================= */
         body::before {
             content: "";
             position: fixed; 
@@ -42,12 +42,10 @@
             height: 100vh;
             z-index: 9999;
             pointer-events: none; 
-            
             background-image: url("data:image/svg+xml,%3Csvg width='160' height='160' xmlns='http://www.w3.org/2000/svg'%3E%3Ctext x='50%25' y='50%25' font-size='13' font-family='sans-serif' font-weight='bold' fill='%23ff7e5f' fill-opacity='0.12' transform='rotate(-30 80 80)' text-anchor='middle' dominant-baseline='middle'%3Emzc051 mzc051%3C/text%3E%3C/svg%3E");
             background-repeat: repeat;
             background-position: center center;
         }
-        /* ======================================================= */
 
         .container { 
             max-width: 1200px; 
@@ -111,24 +109,16 @@
             text-align: center; 
         }
 
-        tbody tr:hover { 
-            background-color: #fff9fa; 
-        }
+        tbody tr:hover { background-color: #fff9fa; }
 
         tbody tr.highlight-row {
             background-color: #ffe4e1 !important;
             color: #d1115a !important;
         }
-        tbody tr.highlight-row:hover {
-            background-color: #ffd1dc !important;
-        }
-        tbody tr.highlight-row td {
-            font-weight: bold;
-        }
+        tbody tr.highlight-row:hover { background-color: #ffd1dc !important; }
+        tbody tr.highlight-row td { font-weight: bold; }
 
-        .merged-cell {
-            line-height: 1.4;
-        }
+        .merged-cell { line-height: 1.4; }
         .merged-cell .main-val {
             font-weight: bold;
             font-size: 15px;
@@ -139,17 +129,10 @@
             color: var(--text-muted);
             font-weight: normal;
         }
-        tbody tr.highlight-row .merged-cell .main-val {
-            color: #d1115a;
-        }
-        tbody tr.highlight-row .merged-cell .sub-val {
-            color: #d1115a;
-            opacity: 0.8;
-        }
+        tbody tr.highlight-row .merged-cell .main-val { color: #d1115a; }
+        tbody tr.highlight-row .merged-cell .sub-val { color: #d1115a; opacity: 0.8; }
 
-        .song-artist-cell {
-            line-height: 1.4;
-        }
+        .song-artist-cell { line-height: 1.4; }
         .song-artist-cell .song-title {
             font-weight: bold;
             font-size: 15px;
@@ -160,9 +143,7 @@
             color: var(--text-muted);
         }
         tbody tr.highlight-row .song-artist-cell .song-title,
-        tbody tr.highlight-row .song-artist-cell .artist-name {
-            color: #d1115a;
-        }
+        tbody tr.highlight-row .song-artist-cell .artist-name { color: #d1115a; }
 
         .up { color: var(--up-color); font-weight: bold; }
         .down { color: var(--down-color); font-weight: bold; }
@@ -218,9 +199,6 @@
             transition: opacity 0.2s;
             filter: invert(55%) sepia(60%) saturate(2000%) hue-rotate(330deg) brightness(100%) contrast(100%);
         }
-        input[type="date"]::-webkit-calendar-picker-indicator:hover {
-            opacity: 1;
-        }
 
         .chart-wrapper { 
             width: 100%; 
@@ -229,6 +207,7 @@
             background: #fff;
             border-radius: 12px;
             border: 1px solid #ffe4e1;
+            position: relative;
         }
         
         h2 {
@@ -238,13 +217,75 @@
             font-size: 22px;
         }
 
+        /* ===== 外部自定义悬浮窗样式 ===== */
+        .custom-tooltip {
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid #ffe4e1;
+            border-radius: 8px;
+            padding: 10px;
+            box-shadow: 0 4px 15px rgba(255, 126, 95, 0.2);
+            pointer-events: none;
+            opacity: 0;
+            /* 移除过渡动画，防止鼠标移动时卡顿闪烁 */
+            min-width: 280px;
+            font-family: inherit;
+            position: absolute;
+            z-index: 100;
+            top: 0;
+            left: 0;
+        }
+        .custom-tooltip .tooltip-title {
+            font-weight: bold;
+            color: var(--primary-orange);
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #ffe4e1;
+            text-align: center;
+            font-size: 14px;
+        }
+        .custom-tooltip .tooltip-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .custom-tooltip .tooltip-list li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+            font-size: 12px;
+        }
+        .custom-tooltip .tooltip-list li:last-child { margin-bottom: 0; }
+        .custom-tooltip .color-box {
+            width: 8px;
+            height: 8px;
+            border-radius: 2px;
+            display: inline-block;
+            margin-right: 6px;
+            flex-shrink: 0;
+        }
+        .custom-tooltip .song-name {
+            flex-grow: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-weight: bold;
+            color: var(--text-main);
+        }
+        .custom-tooltip .values {
+            text-align: right;
+            white-space: nowrap;
+            margin-left: 10px;
+        }
+        .custom-tooltip .val-power { color: var(--text-main); font-weight: bold; }
+        .custom-tooltip .val-gain { color: var(--up-color); margin-left: 4px; }
+
         @media (max-width: 768px) {
             body { padding: 10px; }
             .container { padding: 10px; border-radius: 12px; }
             h1 { font-size: 20px; margin-top: 10px; }
 
             table { white-space: normal; }
-
             th, td { padding: 8px 4px; font-size: 12px; }
             th { font-size: 11px; letter-spacing: 0; }
             .rank-col { min-width: auto; }
@@ -263,6 +304,11 @@
             .chart-controls { flex-direction: column; gap: 8px; }
             .chart-wrapper { height: 350px; padding: 5px; }
             h2 { font-size: 18px; margin-top: 30px; }
+            
+            .custom-tooltip {
+                min-width: 220px;
+                max-width: 90vw;
+            }
         }
     </style>
 </head>
@@ -293,13 +339,15 @@
         </div>
 
         <h2>TOP10 Power 指数对比</h2>
-        <div class="chart-wrapper" style="margin-bottom: 40px;">
+        <div class="chart-wrapper" id="power-wrapper" style="margin-bottom: 40px;">
             <canvas id="powerChart"></canvas>
+            <div id="power-tooltip" class="custom-tooltip"></div>
         </div>
 
         <h2>TOP10 涨幅对比</h2>
-        <div class="chart-wrapper">
+        <div class="chart-wrapper" id="trend-wrapper">
             <canvas id="trendChart"></canvas>
+            <div id="trend-tooltip" class="custom-tooltip"></div>
         </div>
     </div>
 
@@ -309,6 +357,10 @@
         let isChartInitialized = false;
         let trendChartInstance = null;
         let powerChartInstance = null;
+
+        let currentTrendDatasets = [];
+        let currentPowerDatasets = [];
+        let currentLabels = [];
 
         function formatNumber(num) {
             if (isNaN(num)) return num;
@@ -334,6 +386,64 @@
             if (hStr && hStr !== '-') return hStr;
             if (dStr && dStr !== '-') return dStr;
             return '-';
+        }
+
+        // 自定义悬浮窗逻辑
+        function externalTooltipHandler(context, wrapperId, tooltipId, isPowerChart) {
+            const { chart, tooltip } = context;
+            const wrapper = document.getElementById(wrapperId);
+            let tooltipEl = document.getElementById(tooltipId);
+
+            if (tooltip.opacity === 0) {
+                tooltipEl.style.opacity = 0;
+                return;
+            }
+
+            if (tooltip.body) {
+                const index = tooltip.dataPoints[0].dataIndex;
+                const label = currentLabels[index];
+
+                const datasets = isPowerChart ? currentPowerDatasets : currentTrendDatasets;
+                
+                let listData = datasets.map(ds => ({
+                    song: ds.label,
+                    color: ds.borderColor,
+                    power: ds.data[index],
+                    gain: currentTrendDatasets.find(t => t.label === ds.label).data[index]
+                })).filter(d => d.power !== null && d.power !== undefined);
+
+                listData.sort((a, b) => b.power - a.power);
+
+                let html = `<div class="tooltip-title">${label}</div><ul class="tooltip-list">`;
+                listData.forEach(d => {
+                    const gainStr = d.gain !== null ? (d.gain > 0 ? `+${formatNumber(d.gain)}` : formatNumber(d.gain)) : '0';
+                    html += `
+                        <li>
+                            <div class="color-box" style="background-color:${d.color}"></div>
+                            <span class="song-name" title="${d.song}">${d.song}</span>
+                            <div class="values">
+                                <span class="val-power">${formatNumber(d.power)}</span>
+                                <span class="val-gain">(${gainStr})</span>
+                            </div>
+                        </li>
+                    `;
+                });
+                html += `</ul>`;
+                tooltipEl.innerHTML = html;
+            }
+
+            tooltipEl.style.opacity = 1;
+
+            const canvasRect = chart.canvas.getBoundingClientRect();
+            const wrapperRect = wrapper.getBoundingClientRect();
+
+            let left = tooltip.caretX + 15;
+            if (left + tooltipEl.offsetWidth > wrapper.clientWidth) {
+                left = tooltip.caretX - tooltipEl.offsetWidth - 15;
+            }
+
+            // 使用 transform 定位，提高渲染性能
+            tooltipEl.style.transform = `translate(${left}px, ${tooltip.caretY}px) translateY(-50%)`;
         }
 
         async function loadData() {
@@ -494,23 +604,20 @@
             
             const colors = ['#ff7e5f', '#feb47b', '#ff9a9e', '#fecfef', '#ffb199', '#ff6a88', '#ff99ac', '#fbc2eb', '#ff758c', '#ff7eb3'];
 
-            const trendDatasets = [];
-            const powerDatasets = [];
+            currentTrendDatasets = [];
+            currentPowerDatasets = [];
+            currentLabels = [];
 
-            // 强制生成 24 小时的横轴 (00:00 到 23:00)
-            const labels = [];
             for (let h = 0; h < 24; h++) {
-                labels.push(`${h.toString().padStart(2, '0')}:00`);
+                currentLabels.push(`${h.toString().padStart(2, '0')}:00`);
             }
 
             songs.forEach((song, index) => {
                 const trendData = [];
                 const powerData = [];
 
-                // 按照 24 小时遍历，匹配数据
                 for (let h = 0; h < 24; h++) {
                     const hourPrefix = `${selectedDate} ${h.toString().padStart(2, '0')}:`;
-                    // 找到当前小时内的第一条记录（防止15分钟一抓出现多个点）
                     const row = dayData.find(r => r['时间'].startsWith(hourPrefix) && r['歌曲'] === song);
                     
                     if (row) {
@@ -525,7 +632,7 @@
 
                 const color = colors[index % colors.length];
 
-                trendDatasets.push({
+                currentTrendDatasets.push({
                     label: song,
                     data: trendData,
                     borderColor: color,
@@ -535,7 +642,7 @@
                     spanGaps: true
                 });
 
-                powerDatasets.push({
+                currentPowerDatasets.push({
                     label: song,
                     data: powerData,
                     borderColor: color,
@@ -546,22 +653,32 @@
                 });
             });
 
-            // 渲染涨幅图 (保留图例)
+            // 渲染涨幅图
             const trendCtx = document.getElementById('trendChart').getContext('2d');
             if (trendChartInstance) trendChartInstance.destroy(); 
             
             trendChartInstance = new Chart(trendCtx, {
                 type: 'line',
-                data: { labels: labels, datasets: trendDatasets },
+                data: { labels: currentLabels, datasets: currentTrendDatasets },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
                     animation: false,
+                    // 🔥 核心修改：交互模式
+                    interaction: {
+                        mode: 'index',
+                        intersect: false, 
+                        axis: 'x'
+                    },
                     plugins: {
                         legend: { 
                             position: 'bottom', 
                             labels: { color: '#4a4a4a', boxWidth: 12, font: {size: 11} } 
-                        } 
+                        },
+                        tooltip: {
+                            enabled: false, 
+                            external: (context) => externalTooltipHandler(context, 'trend-wrapper', 'trend-tooltip', false)
+                        }
                     },
                     scales: {
                         y: { beginAtZero: true, title: { display: false }, grid: { color: '#ffe4e1' } },
@@ -570,19 +687,29 @@
                 }
             });
 
-            // 渲染 Power 图 (隐藏图例)
+            // 渲染 Power 图
             const powerCtx = document.getElementById('powerChart').getContext('2d');
             if (powerChartInstance) powerChartInstance.destroy();
 
             powerChartInstance = new Chart(powerCtx, {
                 type: 'line',
-                data: { labels: labels, datasets: powerDatasets },
+                data: { labels: currentLabels, datasets: currentPowerDatasets },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
                     animation: false,
+                    // 🔥 核心修改：交互模式
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                        axis: 'x'
+                    },
                     plugins: {
-                        legend: { display: false } // 🔥 隐藏上方 Power 图的图例
+                        legend: { display: false },
+                        tooltip: {
+                            enabled: false, 
+                            external: (context) => externalTooltipHandler(context, 'power-wrapper', 'power-tooltip', true)
+                        }
                     },
                     scales: {
                         y: { 
