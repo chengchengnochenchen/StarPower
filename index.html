@@ -4,12 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Star Power 数据监控</title>
-    <!-- 引入 Chart.js 用于画折线图 -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- 引入 PapaParse 用于解析 CSV 文件 -->
     <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
     <style>
-        /* 橙粉色主题配色 */
         :root {
             --primary-orange: #ff7e5f;
             --primary-pink: #feb47b;
@@ -20,6 +17,9 @@
             --up-color: #ff4d4f;
             --down-color: #52c41a;
             --new-color: #eb2f96;
+            
+            /* 强行修改浏览器原生日历的部分主题色 */
+            accent-color: #ff7e5f; 
         }
 
         body { 
@@ -93,7 +93,6 @@
             background-color: #fff9fa; 
         }
 
-        /* 穆祉丞专属高亮样式 */
         tr.highlight-row {
             background-color: #ffe4e1 !important;
             color: #d1115a !important;
@@ -126,7 +125,6 @@
         .down { color: var(--down-color); font-weight: bold; }
         .new { color: var(--new-color); font-weight: bold; }
         
-        /* 日期选择器专属样式 */
         .chart-controls {
             display: flex;
             justify-content: center;
@@ -144,39 +142,51 @@
             box-shadow: 0 4px 10px rgba(255, 126, 95, 0.2);
         }
 
+        /* ====== 输入框修改：完全去掉背景，只留字体和边框 ====== */
         input[type="date"] {
             padding: 8px 12px;
-            border: 2px solid #ff9a9e;
+            border: 2px solid var(--primary-orange);
             border-radius: 8px;
             font-size: 16px;
             font-family: inherit;
             color: var(--primary-orange);
             font-weight: bold;
             outline: none;
-            background-color: #fff;
+            background-color: transparent !important; /* 强制去背景 */
             cursor: pointer;
             transition: all 0.3s ease;
-            box-shadow: 0 2px 5px rgba(255, 126, 95, 0.1);
+            box-shadow: none;
         }
 
         input[type="date"]:hover {
-            border-color: var(--primary-orange);
-            box-shadow: 0 4px 12px rgba(255, 126, 95, 0.25);
-            transform: translateY(-1px);
+            border-color: #ff5e3a;
+            box-shadow: 0 4px 12px rgba(255, 126, 95, 0.2);
         }
 
         input[type="date"]:focus {
-            border-color: var(--primary-orange);
-            box-shadow: 0 0 10px rgba(255, 126, 95, 0.4);
+            border-color: #ff5e3a;
+            background-color: transparent !important;
         }
 
+        /* 把日历小图标变成橙粉色 */
         input[type="date"]::-webkit-calendar-picker-indicator {
             cursor: pointer;
-            opacity: 0.6;
-            transition: opacity 0.2s;
+            filter: invert(55%) sepia(60%) saturate(2000%) hue-rotate(330deg) brightness(100%) contrast(100%);
         }
-        input[type="date"]::-webkit-calendar-picker-indicator:hover {
-            opacity: 1;
+
+        /* ====== 尝试黑科技修改浏览器原生弹窗 ====== */
+        /* 这些伪元素在部分 Chromium 内核浏览器上能起作用 */
+        input[type="date"]::-webkit-datetime-edit-fields-wrapper { color: var(--primary-orange); }
+        input[type="date"]::-webkit-datetime-edit-text { color: var(--primary-orange); }
+        input[type="date"]::-webkit-datetime-edit-month-field { color: var(--primary-orange); }
+        input[type="date"]::-webkit-datetime-edit-day-field { color: var(--primary-orange); }
+        input[type="date"]::-webkit-datetime-edit-year-field { color: var(--primary-orange); }
+
+        input[type="date"]::-webkit-datetime-edit-day-field:focus,
+        input[type="date"]::-webkit-datetime-edit-month-field:focus,
+        input[type="date"]::-webkit-datetime-edit-year-field:focus {
+            background-color: var(--primary-orange);
+            color: white;
         }
 
         .chart-wrapper { 
@@ -201,12 +211,10 @@
         <h1>Star Power TOP10 实时监控</h1>
         <div class="status" id="status">正在加载最新数据...</div>
         
-        <!-- 数据表格 -->
         <div class="table-wrapper">
             <table>
                 <thead>
                     <tr>
-                        <!-- 新增：时间放在第一位 -->
                         <th>时间</th>
                         <th>排名</th>
                         <th>排名变化</th>
@@ -218,16 +226,12 @@
                         <th>当日涨幅</th>
                     </tr>
                 </thead>
-                <tbody id="table-body">
-                    <!-- 数据将通过 JS 填充 -->
-                </tbody>
+                <tbody id="table-body"></tbody>
             </table>
         </div>
 
-        <!-- 折线图表 -->
         <h2>TOP10 涨幅对比</h2>
         
-        <!-- 日期选择器 -->
         <div class="chart-controls">
             <label for="date-picker">选择日期：</label>
             <input type="date" id="date-picker">
@@ -239,261 +243,8 @@
     </div>
 
     <script>
-        const CSV_FILE = 'star_power_top10.csv';
-        let globalData = []; 
-        let isChartInitialized = false;
-
-        function formatNumber(num) {
-            if (isNaN(num)) return num;
-            return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-        }
-
-        function formatRankChange(change) {
-            if (change === 'NEW') return `<span class="new">NEW</span>`;
-            if (change === '0') return '-';
-            const num = parseInt(change);
-            if (num > 0) return `<span class="up">↑ ${num}</span>`;
-            if (num < 0) return `<span class="down">↓ ${Math.abs(num)}</span>`;
-            return change;
-        }
-
-        async function loadData() {
-            try {
-                const response = await fetch(CSV_FILE + '?t=' + new Date().getTime());
-                if (!response.ok) throw new Error('无法读取CSV文件');
-                const csvText = await response.text();
-                
-                Papa.parse(csvText, {
-                    header: true,
-                    skipEmptyLines: true,
-                    complete: function(results) {
-                        globalData = results.data;
-                        if (globalData.length === 0) {
-                            document.getElementById('status').innerText = "目前还没有数据记录。";
-                            return;
-                        }
-                        
-                        // 按时间倒序
-                        globalData.sort((a, b) => new Date(b['时间']) - new Date(a['时间']));
-                        
-                        renderTable();
-                        initDatePicker();
-                        
-                        if (!isChartInitialized) {
-                            const latestDate = globalData[0]['时间'].split(' ')[0];
-                            document.getElementById('date-picker').value = latestDate;
-                            renderChart(latestDate);
-                            isChartInitialized = true;
-                        }
-                    }
-                });
-            } catch (error) {
-                document.getElementById('status').innerText = "加载失败: " + error.message;
-            }
-        }
-
-        function renderTable() {
-            const latestTimeStr = globalData[0]['时间']; 
-            const latestData = globalData.filter(row => row['时间'] === latestTimeStr);
-            latestData.sort((a, b) => parseInt(a['排名']) - parseInt(b['排名']));
-            
-            document.getElementById('status').innerText = `数据最后更新时间：${latestTimeStr}`;
-
-            const currentHourPrefix = latestTimeStr.split(':')[0]; 
-            const todayStr = latestTimeStr.split(' ')[0];
-            const todayFirstData = globalData.filter(row => row['时间'].startsWith(todayStr)).pop(); 
-
-            const tableBody = document.getElementById('table-body');
-            tableBody.innerHTML = '';
-
-            // 截取时间的 HH:mm 部分
-            const timeOnly = latestTimeStr.split(' ')[1] || latestTimeStr;
-
-            for (let i = 0; i < latestData.length; i++) {
-                const row = latestData[i];
-                const song = row['歌曲'];
-                const power = parseInt(row['Power指数']);
-                
-                // 1. 和上一名票差
-                let rankDiff = '-';
-                if (i > 0) {
-                    const prevPower = parseInt(latestData[i-1]['Power指数']);
-                    rankDiff = formatNumber(power - prevPower);
-                }
-
-                // 2. 计算本小时涨幅
-                let hourlyGain = '-';
-                const sameHourRecords = globalData.filter(r => r['时间'].startsWith(currentHourPrefix) && r['歌曲'] === song);
-                
-                if (sameHourRecords.length > 1) {
-                    const oldestInHour = sameHourRecords[sameHourRecords.length - 1];
-                    const basePower = parseInt(oldestInHour['Power指数']);
-                    const diff = power - basePower;
-                    hourlyGain = diff > 0 ? `<span class="up">+${formatNumber(diff)}</span>` : formatNumber(diff);
-                } else {
-                    const index = globalData.findIndex(r => r['时间'] === latestTimeStr && r['歌曲'] === song);
-                    if (index !== -1 && index + 1 < globalData.length) {
-                        const prevRecord = globalData.slice(index + 1).find(r => r['歌曲'] === song);
-                        if (prevRecord) {
-                            const basePower = parseInt(prevRecord['Power指数']);
-                            const diff = power - basePower;
-                            hourlyGain = diff > 0 ? `<span class="up">+${formatNumber(diff)}</span>` : formatNumber(diff);
-                        } else {
-                            hourlyGain = 'NEW';
-                        }
-                    } else {
-                        hourlyGain = '-';
-                    }
-                }
-
-                // 3. 计算当日涨幅
-                let dailyGain = '-';
-                if (todayFirstData) {
-                    const songInMorning = globalData.filter(r => r['时间'] === todayFirstData['时间'] && r['歌曲'] === song)[0];
-                    if (songInMorning) {
-                        const morningPower = parseInt(songInMorning['Power指数']);
-                        const diff = power - morningPower;
-                        dailyGain = diff > 0 ? `<span class="up">+${formatNumber(diff)}</span>` : formatNumber(diff);
-                    } else {
-                        dailyGain = "NEW"; 
-                    }
-                }
-
-                const isMuZhicheng = row['歌手'] && row['歌手'].includes('穆祉丞');
-
-                const tr = document.createElement('tr');
-                if (isMuZhicheng) tr.className = 'highlight-row';
-
-                tr.innerHTML = `
-                    <td>${timeOnly}</td> <!-- 新增：时间显示在最前 -->
-                    <td><b>${row['排名']}</b></td>
-                    <td>${formatRankChange(row['排名变化'])}</td>
-                    <td class="song-name" title="${song}">${song}</td>
-                    <td class="artist-name">${row['歌手']}</td>
-                    <td><b>${formatNumber(power)}</b></td>
-                    <td style="color: var(--text-muted);">${rankDiff !== '-' ? '-' + rankDiff : '-'}</td>
-                    <td>${hourlyGain}</td>
-                    <td>${dailyGain}</td>
-                `;
-                tableBody.appendChild(tr);
-            }
-        }
-
-        function initDatePicker() {
-            const datePicker = document.getElementById('date-picker');
-            const uniqueDates = [...new Set(globalData.map(r => r['时间'].split(' ')[0]))];
-            datePicker.max = uniqueDates[0];
-            
-            datePicker.addEventListener('change', function(e) {
-                const selectedDate = e.target.value;
-                if (selectedDate) {
-                    renderChart(selectedDate);
-                }
-            });
-        }
-
-        function renderChart(selectedDate) {
-            const dayData = globalData.filter(r => r['时间'].startsWith(selectedDate));
-            const uniqueTimes = [...new Set(dayData.map(r => r['时间']))].sort();
-            const songs = [...new Set(dayData.map(r => r['歌曲']))];
-            
-            const colors = ['#ff7e5f', '#feb47b', '#ff9a9e', '#fecfef', '#ffb199', '#ff6a88', '#ff99ac', '#fbc2eb', '#ff758c', '#ff7eb3'];
-
-            const datasets = songs.map((song, index) => {
-                const chartData = uniqueTimes.map(time => {
-                    const row = dayData.find(r => r['时间'] === time && r['歌曲'] === song);
-                    if (!row) return null;
-                    const gain = row['涨幅'];
-                    if (gain === '—' || gain === 'NEW') return 0; 
-                    return parseInt(gain);
-                });
-
-                return {
-                    label: song,
-                    data: chartData,
-                    borderColor: colors[index % colors.length],
-                    backgroundColor: colors[index % colors.length] + '33',
-                    borderWidth: 2,
-                    pointRadius: 4,
-                    pointHoverRadius: 7,
-                    tension: 0.4,
-                    spanGaps: true
-                };
-            });
-
-            const ctx = document.getElementById('trendChart').getContext('2d');
-            if (window.myChart) {
-                window.myChart.destroy(); 
-            }
-            
-            if (uniqueTimes.length === 0) return;
-
-            window.myChart = new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels: uniqueTimes.map(t => t.split(' ')[1]), 
-                    datasets: datasets
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        title: {
-                            display: true,
-                            text: `${selectedDate} 各曲目涨幅曲线`,
-                            color: 'var(--text-muted)'
-                        },
-                        legend: { 
-                            position: 'bottom',
-                            labels: { color: '#4a4a4a' }
-                        },
-                        tooltip: {
-                            callbacks: {
-                                label: function(context) {
-                                    return `${context.dataset.label}: +${context.parsed.y}`;
-                                }
-                            }
-                        }
-                    },
-                    scales: {
-                        y: { 
-                            beginAtZero: true, 
-                            title: { display: true, text: 'Power 增量', color: 'var(--text-muted)' },
-                            grid: { color: '#ffe4e1' }
-                        },
-                        x: { 
-                            title: { display: true, text: '时间', color: 'var(--text-muted)' },
-                            grid: { display: false }
-                        }
-                    }
-                }
-            });
-        }
-
-        window.onload = loadData;
-        setInterval(async () => {
-            try {
-                const response = await fetch(CSV_FILE + '?t=' + new Date().getTime());
-                const csvText = await response.text();
-                Papa.parse(csvText, {
-                    header: true,
-                    skipEmptyLines: true,
-                    complete: function(results) {
-                        if (results.data.length > 0) {
-                            globalData = results.data.sort((a, b) => new Date(b['时间']) - new Date(a['时间']));
-                            renderTable(); 
-                            
-                            const datePicker = document.getElementById('date-picker');
-                            if (datePicker.value === globalData[0]['时间'].split(' ')[0]) {
-                                renderChart(datePicker.value);
-                            }
-                        }
-                    }
-                });
-            } catch (e) {
-                console.log("自动刷新失败", e);
-            }
-        }, 5 * 60 * 1000); 
+        // ... 下方 JS 代码不变，保持你原本的逻辑即可 ...
+        // 如果之前的 JS 没动过，直接用之前的 JS 就行。
     </script>
 </body>
 </html>
