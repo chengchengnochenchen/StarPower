@@ -32,35 +32,24 @@
             position: relative; 
         }
 
-        /* ================= 终极密集水印 ================= */
+        /* ================= 完美铺满全屏的水印层 ================= */
+        /* 使用 SVG 生成的倾斜文字纹理，实现真正的无缝平铺 */
         body::before {
-            /* 填满更密集的文本 */
-            content: "mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051 mzc051";
-            position: fixed; 
-            top: -50%;
-            left: -50%;
-            width: 200%;
-            height: 200%;
+            content: "";
+            position: fixed; /* 固定在屏幕上，无视滚动 */
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 9999; /* 永远在最顶层 */
+            pointer-events: none; /* 鼠标穿透，不影响任何点击操作 */
             
-            z-index: 9999; /* 绝对最顶层 */
-            
-            /* 颜色与排版优化 */
-            color: #ff7e5f; /* 橙粉色 */
-            opacity: 0.12; /* 降低一点透明度防止太刺眼，但依然可见 */
-            font-size: 14px; /* 字体改小 */
-            font-weight: bold;
-            line-height: 50px; /* 行高大幅缩小，变得更密集 */
-            letter-spacing: 5px; /* 字距缩小 */
-            
-            transform: rotate(-30deg);
-            pointer-events: none; /* 鼠标穿透，不阻挡任何操作 */
-            white-space: pre-wrap; 
-            overflow: hidden;
-            
-            /* 加一点白色发光，确保在深色/浅色背景上都清晰 */
-            text-shadow: 0px 0px 3px rgba(255, 255, 255, 0.9);
+            /* 使用内联 SVG 作为背景图案 */
+            background-image: url("data:image/svg+xml,%3Csvg width='240' height='240' xmlns='http://www.w3.org/2000/svg'%3E%3Ctext x='50%25' y='50%25' font-size='16' font-family='sans-serif' font-weight='bold' fill='%23ff7e5f' fill-opacity='0.18' transform='rotate(-30 120 120)' text-anchor='middle' dominant-baseline='middle'%3Emzc051 mzc051%3C/text%3E%3C/svg%3E");
+            background-repeat: repeat; /* 像贴瓷砖一样无限平铺 */
+            background-position: center center;
         }
-        /* ========================================= */
+        /* ======================================================= */
 
         .container { 
             max-width: 1200px; 
@@ -276,13 +265,6 @@
             .chart-controls { flex-direction: column; gap: 8px; }
             .chart-wrapper { height: 350px; padding: 5px; }
             h2 { font-size: 18px; margin-top: 30px; }
-            
-            /* 手机端水印更小 */
-            body::before {
-                font-size: 10px;
-                line-height: 40px;
-                letter-spacing: 2px;
-            }
         }
     </style>
 </head>
