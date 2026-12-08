@@ -9,7 +9,7 @@ permissions:
 jobs:
   crawl:
     runs-on: ubuntu-latest
-    timeout-minutes: 15 # 提速：超时时间缩短到15分钟即可
+    timeout-minutes: 15
 
     steps:
       - uses: actions/checkout@v4
@@ -17,12 +17,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          cache: 'pip' # 🔥 提速：自动缓存 pip 依赖下载
+          cache: 'pip'
 
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      # 🔥 核心提速：缓存 Playwright 浏览器
+      # 缓存 Playwright 浏览器，加速运行
       - name: Cache Playwright browsers
         uses: actions/cache@v4
         id: playwright-cache
@@ -36,7 +36,6 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: python -m playwright install --with-deps chromium
 
-      # 如果缓存命中了，只需要安装系统依赖（极快），不用重新下载浏览器
       - name: Install Playwright OS dependencies (If cache hit)
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: python -m playwright install-deps chromium
@@ -47,6 +46,7 @@ jobs:
       - name: Run crawler
         run: python scrape.py
 
+      # 🔥 核心修复：加入了 git pull --rebase 防止冲突
       - name: Commit and push if changed
         run: |
           git config user.name "github-actions[bot]"
@@ -55,7 +55,14 @@ jobs:
           if ls *.csv 1> /dev/null 2>&1; then
               git add *.csv
               if [ -f debug_error.png ]; then git add debug_error.png; fi
+              
+              # 检查是否有变化，如果有才提交
               git diff --cached --quiet || git commit -m "chore: automated star power update"
+              
+              # 🔥 核心修复：先拉取最新的代码，利用 rebase 避免多余的 merge 记录
+              git pull --rebase origin main
+              
+              # 再推送到远端
               git push
           else
               echo "⚠️ 未发现 CSV 文件，跳过提交。"
