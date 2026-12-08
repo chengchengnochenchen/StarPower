@@ -4,12 +4,15 @@ import csv
 import os
 import re
 import time
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 from playwright.sync_api import sync_playwright
 
 URL = "https://i2.y.qq.com/n3/ocs/template/monthly_star/1Hu2t1/index.html?k=8338bd4d-8114-4248-849e-07ffb3cc6a2b_Yl3yl.Z1twxmk_page&ADTAG=nr_dfb_starpower&searchid=11658094526657496386,&hosteuin=oK6kowEAoK4z7K-5NKvPoeSk7n**"
 CSV_FILE = "star_power_top10.csv"
 HEADERS = ["时间", "排名", "排名变化", "歌曲", "歌手", "Power指数", "涨幅"]
+
+# 🔥 定义北京时区 (UTC+8)
+BEIJING_TZ = timezone(timedelta(hours=8))
 
 
 def fetch_rendered_text():
@@ -87,7 +90,6 @@ def load_last_snapshot():
         return {}
 
     rows = []
-    # 🔥 核心修复：尝试用 utf-8-sig 读，如果报错，说明文件是 GBK 的，用 gb18030 强行读
     try:
         with open(CSV_FILE, encoding="utf-8-sig") as f:
             rows = list(csv.DictReader(f))
@@ -99,7 +101,6 @@ def load_last_snapshot():
     if not rows:
         return {}
 
-    # 拿到所有行里的最大时间（最新时间）
     try:
         last_ts = max(r["时间"] for r in rows if r.get("时间"))
     except Exception:
@@ -116,7 +117,7 @@ def load_last_snapshot():
 
 
 def main():
-    print(f"[{datetime.now():%Y-%m-%d %H:%M:%S}] 开始抓取...")
+    print(f"[{datetime.now(BEIJING_TZ):%Y-%m-%d %H:%M:%S}] 开始抓取...")
     text = fetch_rendered_text()
     current = parse_top10(text)
 
@@ -129,7 +130,9 @@ def main():
 
     last_snapshot = load_last_snapshot()
     enriched = []
-    now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+
+    # 🔥 写入当前北京时间
+    now_str = datetime.now(BEIJING_TZ).strftime("%Y-%m-%d %H:%M")
 
     for item in current:
         song = item["song"]
