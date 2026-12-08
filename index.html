@@ -29,7 +29,33 @@
             padding: 20px; 
             min-height: 100vh;
             box-sizing: border-box;
+            position: relative; /* 为水印定位 */
         }
+
+        /* ================= 水印层 ================= */
+        body::before {
+            content: "猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051  猫总裁051";
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            z-index: 0; /* 放在最底层 */
+            
+            /* 字体与颜色：使用品牌橙粉色，调整透明度 */
+            color: #ff7e5f; 
+            opacity: 0.08; 
+            font-size: 28px;
+            font-weight: bold;
+            line-height: 150px; /* 行间距 */
+            letter-spacing: 20px; /* 字间距 */
+            
+            /* 倾斜与排列：斜着铺满整屏 */
+            transform: rotate(-30deg);
+            pointer-events: none; /* 鼠标穿透，不阻挡点击 */
+            white-space: pre-wrap; /* 保留空格自动换行 */
+        }
+        /* ========================================= */
 
         *, *::before, *::after {
             box-sizing: inherit;
@@ -42,6 +68,8 @@
             padding: 30px; 
             border-radius: 16px; 
             box-shadow: 0 10px 30px rgba(255, 126, 95, 0.15); 
+            position: relative;
+            z-index: 1; /* 让内容浮在水印上方 */
         }
 
         h1 { 
@@ -72,15 +100,14 @@
             width: 100%; 
             border-collapse: collapse; 
             text-align: center; 
-            /* 桌面端保持不换行，手机端会自动覆盖为允许换行 */
             white-space: nowrap; 
-            table-layout: fixed; /* 强制表格均分宽度，防止溢出 */
+            table-layout: fixed; 
         }
 
         th, td { 
             padding: 15px 8px; 
             border-bottom: 1px solid #ffe4e1; 
-            word-wrap: break-word; /* 允许长单词换行 */
+            word-wrap: break-word; 
         }
 
         thead {
@@ -110,7 +137,6 @@
             font-weight: bold;
         }
 
-        /* 合并列的样式：上下两行排版 */
         .merged-cell {
             text-align: center;
             line-height: 1.4;
@@ -133,7 +159,6 @@
             opacity: 0.8;
         }
 
-        /* 歌曲与歌手合并的排版 */
         .song-artist-cell {
             text-align: left;
             line-height: 1.4;
@@ -226,29 +251,17 @@
             font-size: 22px;
         }
 
-        /* ================= 移动端专属优化（强制不滑动，完全显示） ================= */
         @media (max-width: 768px) {
             body { padding: 10px; }
             .container { padding: 10px; border-radius: 12px; }
             h1 { font-size: 20px; margin-top: 10px; }
 
-            /* 手机端打破 nowrap 限制，允许文字换行 */
-            table { 
-                white-space: normal; 
-            }
+            table { white-space: normal; }
 
-            /* 极度压缩内边距 */
-            th, td { 
-                padding: 8px 4px; 
-                font-size: 12px;
-            }
-            
-            /* 表头字体更小，防换行错位 */
+            th, td { padding: 8px 4px; font-size: 12px; }
             th { font-size: 11px; letter-spacing: 0; }
-
             .rank-col { min-width: auto; }
 
-            /* 针对手机端的列宽比例分配，让歌曲名有更多空间 */
             th:nth-child(1), td:nth-child(1) { width: 22%; }
             th:nth-child(2), td:nth-child(2) { width: 36%; }
             th:nth-child(3), td:nth-child(3) { width: 22%; }
@@ -260,17 +273,16 @@
             .song-artist-cell .song-title { font-size: 13px; line-height: 1.2; }
             .song-artist-cell .artist-name { font-size: 10px; margin-top: 2px; }
 
-            .chart-controls {
-                flex-direction: column;
-                gap: 8px;
-            }
-
-            .chart-wrapper {
-                height: 350px;
-                padding: 5px;
-            }
-            
+            .chart-controls { flex-direction: column; gap: 8px; }
+            .chart-wrapper { height: 350px; padding: 5px; }
             h2 { font-size: 18px; margin-top: 30px; }
+            
+            /* 手机端水印稍微调小一点点 */
+            body::before {
+                font-size: 20px;
+                line-height: 100px;
+                letter-spacing: 10px;
+            }
         }
     </style>
 </head>
@@ -285,7 +297,6 @@
                     <tr>
                         <th class="rank-col">排名(变化)</th>
                         <th>歌曲(歌手)</th>
-                        <!-- 精简表头文字 -->
                         <th>指数(票差)</th>
                         <th>涨幅(小时/日)</th> 
                     </tr>
@@ -338,7 +349,7 @@
             let dStr = daily;
             
             if (hStr && dStr && hStr !== '-') {
-                return `${hStr}<br><span class="gain-divider">/</span>${dStr}`; // 手机端窄，直接换行或用 / 分隔
+                return `${hStr}<br><span class="gain-divider">/</span>${dStr}`; 
             }
             if (hStr && hStr !== '-') return hStr;
             if (dStr && dStr !== '-') return dStr;
@@ -423,7 +434,6 @@
                 let rankDiff = '-';
                 if (i > 0) {
                     const prevPower = parseInt(latestData[i-1]['Power指数']);
-                    // 🔥 优化：删除了“落后”两个字，直接显示负数，极大节省空间
                     rankDiff = formatNumber(power - prevPower);
                 }
 
@@ -467,7 +477,6 @@
                 const tr = document.createElement('tr');
                 if (isMuZhicheng) tr.className = 'highlight-row';
 
-                // 合并 Power 和 票差 (票差只显示负数数值)
                 const powerAndDiffHtml = `
                     <div class="main-val">${formatNumber(power)}</div>
                     <div class="sub-val">${rankDiff !== '-' ? rankDiff : '-'}</div>
