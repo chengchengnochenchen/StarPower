@@ -107,20 +107,47 @@
             font-weight: bold;
         }
 
-        .song-name {
-            text-align: left;
-            max-width: 200px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            font-weight: 500;
+        /* 合并列的样式：上下两行排版 */
+        .merged-cell {
+            text-align: center;
+            line-height: 1.4;
         }
-        
-        .artist-name {
+        .merged-cell .main-val {
+            font-weight: bold;
+            font-size: 15px;
+            color: var(--text-main);
+        }
+        .merged-cell .sub-val {
+            font-size: 12px;
             color: var(--text-muted);
+            font-weight: normal;
+        }
+        tbody tr.highlight-row .merged-cell .main-val {
+            color: #d1115a;
+        }
+        tbody tr.highlight-row .merged-cell .sub-val {
+            color: #d1115a;
+            opacity: 0.8;
         }
 
-        tbody tr.highlight-row .artist-name {
+        /* 歌曲与歌手合并的排版 */
+        .song-artist-cell {
+            text-align: left;
+            max-width: 250px;
+            white-space: normal;
+            line-height: 1.4;
+        }
+        .song-artist-cell .song-title {
+            font-weight: bold;
+            font-size: 15px;
+            color: var(--text-main);
+        }
+        .song-artist-cell .artist-name {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        tbody tr.highlight-row .song-artist-cell .song-title,
+        tbody tr.highlight-row .song-artist-cell .artist-name {
             color: #d1115a;
         }
 
@@ -128,10 +155,8 @@
         .down { color: var(--down-color); font-weight: bold; }
         .new { color: var(--new-color); font-weight: bold; }
         
-        /* 合并后的排名列，稍微加宽一点点 */
-        .rank-col {
-            min-width: 80px;
-        }
+        .rank-col { min-width: 90px; }
+        .gain-divider { color: #ccc; margin: 0 4px; font-weight: normal; }
 
         .chart-controls {
             display: flex;
@@ -206,77 +231,16 @@
             .container { padding: 15px; border-radius: 12px; }
             h1 { font-size: 22px; margin-top: 10px; }
 
-            table thead { display: none; }
-            
-            table, tbody, tr, td { 
-                display: block; 
-                width: 100%; 
-                white-space: normal; 
-            }
-
-            tbody tr {
-                margin-bottom: 15px;
-                border: 1px solid #ffe4e1;
-                border-radius: 12px;
-                background: #fff;
-                box-shadow: 0 4px 10px rgba(255, 126, 95, 0.05);
-                padding: 10px;
-                position: relative;
-                overflow: hidden;
-            }
-
-            tbody tr.highlight-row {
-                border-color: #ff9a9e;
-                background-color: #fff9fa !important;
-            }
-
-            tbody td { 
-                border-bottom: 1px dashed #ffe4e1; 
-                padding: 10px 0; 
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                font-size: 14px;
+            th, td { 
+                padding: 10px 8px;
+                font-size: 13px;
             }
             
-            tbody td:last-child {
-                border-bottom: none;
-            }
-
-            tbody td::before {
-                content: attr(data-label);
-                font-weight: bold;
-                color: var(--text-muted);
-                margin-right: 15px;
-                flex-shrink: 0;
-            }
-
-            /* 合并后的排名排在第一项，占据卡片顶部 */
-            tbody td:nth-child(1) {
-                font-size: 20px;
-                color: var(--primary-orange);
-                justify-content: flex-start;
-                background: #fff9fa;
-                margin: -10px -10px 10px -10px;
-                padding: 10px 15px;
-                border-bottom: 1px solid #ffe4e1;
-            }
-            tbody td:nth-child(1)::before {
-                display: none;
-            }
-
-            tbody td:nth-child(2) {
-                font-size: 16px;
-                font-weight: bold;
-                color: var(--text-main);
-            }
-
-            tbody td:nth-child(4),
-            tbody td:nth-child(6),
-            tbody td:nth-child(7) {
-                font-weight: bold;
-                font-size: 15px;
-            }
+            .merged-cell .main-val { font-size: 14px; }
+            .merged-cell .sub-val { font-size: 11px; }
+            
+            .song-artist-cell .song-title { font-size: 14px; }
+            .song-artist-cell .artist-name { font-size: 11px; }
 
             .chart-controls {
                 flex-direction: column;
@@ -287,6 +251,8 @@
                 height: 350px;
                 padding: 5px;
             }
+            
+            h2 { font-size: 18px; margin-top: 30px; }
         }
     </style>
 </head>
@@ -299,13 +265,11 @@
             <table>
                 <thead>
                     <tr>
-                        <th class="rank-col">排名(变化)</th> <!-- 合并后的表头 -->
-                        <th>歌曲</th>
-                        <th>歌手</th>
-                        <th>Power指数</th>
-                        <th>和上一名票差</th>
-                        <th>本小时涨幅</th>
-                        <th>当日涨幅</th>
+                        <th class="rank-col">排名(变化)</th>
+                        <th>歌曲(歌手)</th>
+                        <!-- 合并的 Power 指数和票差 -->
+                        <th>Power指数(票差)</th>
+                        <th>涨幅(本小时/当日)</th> 
                     </tr>
                 </thead>
                 <tbody id="table-body">
@@ -342,7 +306,6 @@
             return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
         }
 
-        // 合并处理函数
         function formatRankWithChange(rank, change) {
             if (change === 'NEW') return `<b>${rank}</b> <span class="new">(NEW)</span>`;
             if (change === '0') return `<b>${rank}</b> <span style="color:var(--text-muted)">(-)</span>`;
@@ -350,6 +313,18 @@
             if (num > 0) return `<b>${rank}</b> <span class="up">(↑${num})</span>`;
             if (num < 0) return `<b>${rank}</b> <span class="down">(↓${Math.abs(num)})</span>`;
             return `<b>${rank}</b>`;
+        }
+
+        function formatGains(hourly, daily) {
+            let hStr = (hourly === 'NEW' || hourly === '-') ? hourly : `<span style="opacity:0.8">${hourly}</span>`;
+            let dStr = daily;
+            
+            if (hStr && dStr && hStr !== '-') {
+                return `${hStr}<span class="gain-divider">/</span>${dStr}`;
+            }
+            if (hStr && hStr !== '-') return hStr;
+            if (dStr && dStr !== '-') return dStr;
+            return '-';
         }
 
         async function loadData() {
@@ -424,6 +399,7 @@
             for (let i = 0; i < latestData.length; i++) {
                 const row = latestData[i];
                 const song = row['歌曲'];
+                const artist = row['歌手'];
                 const power = parseInt(row['Power指数']);
                 
                 let rankDiff = '-';
@@ -468,19 +444,24 @@
                     }
                 }
 
-                const isMuZhicheng = row['歌手'] && row['歌手'].includes('穆祉丞');
+                const isMuZhicheng = artist && artist.includes('穆祉丞');
                 const tr = document.createElement('tr');
                 if (isMuZhicheng) tr.className = 'highlight-row';
 
-                // 使用 formatRankWithChange 将排名和变化合并
+                // 合并 Power 和 票差
+                const powerAndDiffHtml = `
+                    <div class="main-val">${formatNumber(power)}</div>
+                    <div class="sub-val">${rankDiff !== '-' ? '落后 ' + rankDiff : '-'}</div>
+                `;
+
                 tr.innerHTML = `
-                    <td data-label="排名" class="rank-col">${formatRankWithChange(row['排名'], row['排名变化'])}</td>
-                    <td data-label="歌曲" class="song-name" title="${song}">${song}</td>
-                    <td data-label="歌手" class="artist-name">${row['歌手']}</td>
-                    <td data-label="Power指数"><b>${formatNumber(power)}</b></td>
-                    <td data-label="和上一名票差" style="color: var(--text-muted);">${rankDiff !== '-' ? '-' + rankDiff : '-'}</td>
-                    <td data-label="本小时涨幅">${hourlyGain}</td>
-                    <td data-label="当日涨幅">${dailyGain}</td>
+                    <td class="rank-col">${formatRankWithChange(row['排名'], row['排名变化'])}</td>
+                    <td class="song-artist-cell" title="${song} - ${artist}">
+                        <div class="song-title">${song}</div>
+                        <div class="artist-name">${artist}</div>
+                    </td>
+                    <td class="merged-cell">${powerAndDiffHtml}</td>
+                    <td>${formatGains(hourlyGain, dailyGain)}</td>
                 `;
                 tableBody.appendChild(tr);
             }
