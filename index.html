@@ -426,7 +426,7 @@
                 let html = `<div class="tooltip-title">${label}</div><ul class="tooltip-list">`;
                 listData.forEach(d => {
                     const gainStr = d.gain !== null ? (d.gain > 0 ? `+${formatNumber(d.gain)}` : formatNumber(d.gain)) : '0';
-                    // 🔥 从 map 里取出对应的歌手名
+                    // 从 map 里取出对应的歌手名
                     const artistName = currentSongsArtistMap[d.song] || '';
                     
                     html += `
@@ -631,7 +631,6 @@
                 const trendData = [];
                 const powerData = [];
                 
-                // 缓存这首歌的歌手名
                 const songData = dayData.find(r => r['歌曲'] === song);
                 if (songData) {
                     currentSongsArtistMap[song] = songData['歌手'];
@@ -653,25 +652,29 @@
 
                 const color = colors[index % colors.length];
 
-                // 涨幅数据集：tension 设为 0，直折线
+                // 涨幅数据集：线条变细，圆点变小
                 currentTrendDatasets.push({
                     label: song,
                     data: trendData,
                     borderColor: color,
                     backgroundColor: color + '33',
-                    borderWidth: 3, 
-                    tension: 0,     
+                    borderWidth: 1.5,    // 🔥 线条变细
+                    tension: 0,          // 直折线
+                    pointRadius: 2,      // 🔥 圆点变小
+                    pointHoverRadius: 4, // 🔥 悬停时圆点大小
                     spanGaps: true
                 });
 
-                // Power 数据集：tension 设为 0.4，平滑曲线
+                // Power 数据集：保持圆润，圆点变小
                 currentPowerDatasets.push({
                     label: song,
                     data: powerData,
                     borderColor: color,
                     backgroundColor: color + '33',
                     borderWidth: 2,
-                    tension: 0.4,   
+                    tension: 0.4,
+                    pointRadius: 2,      // 🔥 圆点变小
+                    pointHoverRadius: 4,
                     spanGaps: true
                 });
             });
@@ -697,7 +700,15 @@
                     },
                     scales: {
                         y: { beginAtZero: true, title: { display: false }, grid: { color: '#ffe4e1' } },
-                        x: { title: { display: false }, grid: { display: false } }
+                        x: { 
+                            title: { display: false }, 
+                            grid: { display: false },
+                            ticks: {
+                                maxTicksLimit: 12, // 移动端防止X轴文字重叠
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        }
                     }
                 }
             });
@@ -733,7 +744,15 @@
                                 }
                             }
                         },
-                        x: { title: { display: false }, grid: { display: false } }
+                        x: { 
+                            title: { display: false }, 
+                            grid: { display: false },
+                            ticks: {
+                                maxTicksLimit: 12, // 移动端防止X轴文字重叠
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        }
                     }
                 }
             });
