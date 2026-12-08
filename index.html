@@ -77,12 +77,15 @@
             border-bottom: 1px solid #ffe4e1; 
         }
 
+        /* ----- 核心修改：统一的贯穿式橙粉色渐变表头 ----- */
         thead {
+            /* 让表头的渐变背景铺满整个 thead，而不是每个 th 各自渐变 */
             background-image: linear-gradient(90deg, #ff7e5f 0%, #feb47b 50%, #ff9a9e 100%);
             color: white; 
         }
 
         th { 
+            /* 保持背景透明，从而透出上面 thead 的贯穿渐变 */
             background: transparent; 
             font-weight: 600;
             letter-spacing: 1px;
@@ -126,61 +129,35 @@
         .down { color: var(--down-color); font-weight: bold; }
         .new { color: var(--new-color); font-weight: bold; }
         
-        /* ======== 日期选择器专属样式 ======== */
         .chart-controls {
             display: flex;
             justify-content: center;
             align-items: center;
             margin-bottom: 20px;
-            gap: 12px;
+            gap: 10px;
         }
 
         .chart-controls label {
             font-weight: bold;
-            color: #fff;
-            background: linear-gradient(90deg, #ff7e5f, #feb47b);
-            padding: 8px 16px;
-            border-radius: 8px;
-            box-shadow: 0 4px 10px rgba(255, 126, 95, 0.2);
+            color: var(--primary-orange);
         }
 
-        /* 重写日期输入框的样式 */
-        input[type="date"] {
+        .chart-controls input[type="date"] {
             padding: 8px 12px;
-            border: 2px solid #ff9a9e;
+            border: 1px solid var(--primary-pink);
             border-radius: 8px;
             font-size: 16px;
-            font-family: inherit;
-            color: var(--primary-orange);
-            font-weight: bold;
+            color: var(--text-main);
             outline: none;
-            background-color: #fff;
+            background-color: #fff9fa;
             cursor: pointer;
             transition: all 0.3s ease;
-            box-shadow: 0 2px 5px rgba(255, 126, 95, 0.1);
         }
 
-        input[type="date"]:hover {
+        .chart-controls input[type="date"]:focus {
             border-color: var(--primary-orange);
-            box-shadow: 0 4px 12px rgba(255, 126, 95, 0.25);
-            transform: translateY(-1px);
+            box-shadow: 0 0 8px rgba(255, 126, 95, 0.3);
         }
-
-        input[type="date"]:focus {
-            border-color: var(--primary-orange);
-            box-shadow: 0 0 10px rgba(255, 126, 95, 0.4);
-        }
-
-        /* 修改浏览器自带日历图标的颜色 */
-        input[type="date"]::-webkit-calendar-picker-indicator {
-            cursor: pointer;
-            opacity: 0.6;
-            transition: opacity 0.2s;
-        }
-        input[type="date"]::-webkit-calendar-picker-indicator:hover {
-            opacity: 1;
-        }
-        /* ==================================== */
 
         .chart-wrapper { 
             width: 100%; 
