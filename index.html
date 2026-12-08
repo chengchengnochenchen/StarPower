@@ -87,12 +87,10 @@
             border-bottom: none;
         }
 
-        /* 只在数据行设置悬停，避开表头 */
         tbody tr:hover { 
             background-color: #fff9fa; 
         }
 
-        /* 穆祉丞专属高亮样式 */
         tbody tr.highlight-row {
             background-color: #ffe4e1 !important;
             color: #d1115a !important;
@@ -209,6 +207,105 @@
             color: var(--primary-orange);
             font-size: 22px;
         }
+
+        /* ================= 移动端专属优化 ================= */
+        @media (max-width: 768px) {
+            body { padding: 10px; }
+            .container { padding: 15px; border-radius: 12px; }
+            h1 { font-size: 22px; }
+
+            /* 隐藏原本的桌面端表头 */
+            table thead { display: none; }
+            
+            /* 让表格变成块级元素，去掉白边 */
+            table, tbody, tr, td { 
+                display: block; 
+                width: 100%; 
+                white-space: normal; 
+            }
+
+            /* 把每一行变成一个小卡片 */
+            tbody tr {
+                margin-bottom: 15px;
+                border: 1px solid #ffe4e1;
+                border-radius: 12px;
+                background: #fff;
+                box-shadow: 0 4px 10px rgba(255, 126, 95, 0.05);
+                padding: 10px;
+                position: relative;
+                overflow: hidden;
+            }
+
+            /* 穆祉丞的高亮行在手机上也要显眼 */
+            tbody tr.highlight-row {
+                border-color: #ff9a9e;
+                background-color: #fff9fa !important;
+            }
+
+            /* 每个单元格的排版 */
+            tbody td { 
+                border-bottom: 1px dashed #ffe4e1; 
+                padding: 10px 5px; 
+                text-align: right; /* 内容靠右对齐 */
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+            
+            /* 最后一个单元格去掉底边框 */
+            tbody td:last-child {
+                border-bottom: none;
+            }
+
+            /* 用伪元素在左侧加上标签，让手机端知道这列是什么 */
+            tbody td::before {
+                content: attr(data-label);
+                font-weight: bold;
+                color: var(--text-muted);
+                text-align: left;
+                margin-right: 15px;
+            }
+
+            /* 排名变大、变醒目 */
+            tbody td:nth-child(2) {
+                font-size: 20px;
+                color: var(--primary-orange);
+                justify-content: flex-start;
+                background: #fff9fa;
+                margin: -10px -10px 10px -10px; /* 撑满卡片顶部 */
+                padding: 10px;
+                border-bottom: 1px solid #ffe4e1;
+            }
+            tbody td:nth-child(2)::before {
+                display: none; /* 去掉“排名：”标签 */
+            }
+
+            /* 让歌曲名左对齐 */
+            tbody td:nth-child(4) {
+                text-align: right;
+                font-size: 16px;
+                font-weight: bold;
+            }
+
+            /* 时间靠右，字体变小 */
+            tbody td:nth-child(1) {
+                font-size: 12px;
+                color: #999;
+                justify-content: flex-end;
+                padding-top: 0;
+                margin-top: -10px;
+            }
+
+            .chart-controls {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .chart-wrapper {
+                height: 350px;
+                padding: 5px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -274,11 +371,11 @@
         async function loadData() {
             try {
                 const response = await fetch(CSV_FILE + '?t=' + new Date().getTime());
-                if (!response.ok) throw new Error(`网络请求失败，状态码: ${response.status}。请确认文件 ${CSV_FILE} 是否在同目录。`);
+                if (!response.ok) throw new Error(`网络请求失败，状态码: ${response.status}。`);
                 const csvText = await response.text();
                 
                 if (csvText.trim().startsWith('<!DOCTYPE')) {
-                    throw new Error("读取到了网页 HTML 而不是 CSV 数据，说明文件路径不对或文件不存在。");
+                    throw new Error("读取到了网页 HTML，文件路径不对。");
                 }
 
                 Papa.parse(csvText, {
@@ -376,16 +473,17 @@
                 const tr = document.createElement('tr');
                 if (isMuZhicheng) tr.className = 'highlight-row';
 
+                // 🔥 注意这里：加了 data-label，手机端可以通过 CSS 读取它变成左侧标题
                 tr.innerHTML = `
-                    <td>${timeOnly}</td>
-                    <td><b>${row['排名']}</b></td>
-                    <td>${formatRankChange(row['排名变化'])}</td>
-                    <td class="song-name" title="${song}">${song}</td>
-                    <td class="artist-name">${row['歌手']}</td>
-                    <td><b>${formatNumber(power)}</b></td>
-                    <td style="color: var(--text-muted);">${rankDiff !== '-' ? '-' + rankDiff : '-'}</td>
-                    <td>${hourlyGain}</td>
-                    <td>${dailyGain}</td>
+                    <td data-label="时间">${timeOnly}</td>
+                    <td data-label="排名"><b>${row['排名']}</b></td>
+                    <td data-label="排名变化">${formatRankChange(row['排名变化'])}</td>
+                    <td data-label="歌曲" class="song-name" title="${song}">${song}</td>
+                    <td data-label="歌手" class="artist-name">${row['歌手']}</td>
+                    <td data-label="Power指数"><b>${formatNumber(power)}</b></td>
+                    <td data-label="票差" style="color: var(--text-muted);">${rankDiff !== '-' ? '-' + rankDiff : '-'}</td>
+                    <td data-label="本小时涨幅">${hourlyGain}</td>
+                    <td data-label="当日涨幅">${dailyGain}</td>
                 `;
                 tableBody.appendChild(tr);
             }
@@ -450,20 +548,16 @@
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: {
-                        // 🔥 标题修改：放大、改成橙粉色、文字修改
                         title: {
                             display: true,
                             text: '歌曲目涨幅折线',
-                            color: '#ff7e5f', // 橙粉色
-                            font: {
-                                size: 20, // 放大字体
-                                weight: 'bold'
-                            },
+                            color: '#ff7e5f',
+                            font: { size: 20, weight: 'bold' },
                             padding: { bottom: 20 }
                         },
                         legend: { 
                             position: 'bottom',
-                            labels: { color: '#4a4a4a' }
+                            labels: { color: '#4a4a4a', boxWidth: 12, font: {size: 11} }
                         },
                         tooltip: {
                             callbacks: {
@@ -476,7 +570,6 @@
                     scales: {
                         y: { 
                             beginAtZero: true, 
-                            // 🔥 左侧文字删除
                             title: { display: false }, 
                             grid: { color: '#ffe4e1' }
                         },
