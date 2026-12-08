@@ -87,7 +87,7 @@
             border-bottom: none;
         }
 
-        /* 🔥 取消表头变色：只在数据行（tbody tr）设置悬停，避开表头（thead tr） */
+        /* 只在数据行设置悬停，避开表头 */
         tbody tr:hover { 
             background-color: #fff9fa; 
         }
@@ -133,7 +133,6 @@
             gap: 12px;
         }
 
-        /* 🔥 去掉标签背景，只保留文字 */
         .chart-controls label {
             font-weight: bold;
             color: var(--primary-orange);
@@ -143,7 +142,6 @@
             box-shadow: none;
         }
 
-        /* 输入框保持极简橙粉风格 */
         input[type="date"] {
             padding: 8px 12px;
             border: 2px solid #ff9a9e;
@@ -452,10 +450,16 @@
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: {
+                        // 🔥 标题修改：放大、改成橙粉色、文字修改
                         title: {
                             display: true,
-                            text: `${selectedDate} 各曲目涨幅曲线`,
-                            color: 'var(--text-muted)'
+                            text: '歌曲目涨幅折线',
+                            color: '#ff7e5f', // 橙粉色
+                            font: {
+                                size: 20, // 放大字体
+                                weight: 'bold'
+                            },
+                            padding: { bottom: 20 }
                         },
                         legend: { 
                             position: 'bottom',
@@ -472,7 +476,8 @@
                     scales: {
                         y: { 
                             beginAtZero: true, 
-                            title: { display: true, text: 'Power 增量', color: 'var(--text-muted)' },
+                            // 🔥 左侧文字删除
+                            title: { display: false }, 
                             grid: { color: '#ffe4e1' }
                         },
                         x: { 
