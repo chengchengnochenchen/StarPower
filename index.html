@@ -263,13 +263,22 @@
             margin-right: 6px;
             flex-shrink: 0;
         }
-        .custom-tooltip .song-name {
+        .custom-tooltip .song-info {
             flex-grow: 1;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
+            display: flex;
+            align-items: baseline;
+        }
+        .custom-tooltip .song-name {
             font-weight: bold;
             color: var(--text-main);
+        }
+        .custom-tooltip .song-artist {
+            color: var(--text-muted);
+            font-size: 11px;
+            margin-left: 4px;
         }
         .custom-tooltip .values {
             text-align: right;
@@ -360,6 +369,7 @@
         let currentTrendDatasets = [];
         let currentPowerDatasets = [];
         let currentLabels = [];
+        let currentSongsArtistMap = {};
 
         function formatNumber(num) {
             if (isNaN(num)) return num;
@@ -416,10 +426,16 @@
                 let html = `<div class="tooltip-title">${label}</div><ul class="tooltip-list">`;
                 listData.forEach(d => {
                     const gainStr = d.gain !== null ? (d.gain > 0 ? `+${formatNumber(d.gain)}` : formatNumber(d.gain)) : '0';
+                    // 🔥 从 map 里取出对应的歌手名
+                    const artistName = currentSongsArtistMap[d.song] || '';
+                    
                     html += `
                         <li>
                             <div class="color-box" style="background-color:${d.color}"></div>
-                            <span class="song-name" title="${d.song}">${d.song}</span>
+                            <div class="song-info">
+                                <span class="song-name">${d.song}</span>
+                                <span class="song-artist">(${artistName})</span>
+                            </div>
                             <div class="values">
                                 <span class="val-power">${formatNumber(d.power)}</span>
                                 <span class="val-gain">(${gainStr})</span>
@@ -605,6 +621,7 @@
             currentTrendDatasets = [];
             currentPowerDatasets = [];
             currentLabels = [];
+            currentSongsArtistMap = {}; // 重置歌手映射
 
             for (let h = 0; h < 24; h++) {
                 currentLabels.push(`${h.toString().padStart(2, '0')}:00`);
@@ -613,6 +630,12 @@
             songs.forEach((song, index) => {
                 const trendData = [];
                 const powerData = [];
+                
+                // 缓存这首歌的歌手名
+                const songData = dayData.find(r => r['歌曲'] === song);
+                if (songData) {
+                    currentSongsArtistMap[song] = songData['歌手'];
+                }
 
                 for (let h = 0; h < 24; h++) {
                     const hourPrefix = `${selectedDate} ${h.toString().padStart(2, '0')}:`;
@@ -636,8 +659,8 @@
                     data: trendData,
                     borderColor: color,
                     backgroundColor: color + '33',
-                    borderWidth: 3, // 线条加粗一点更有力量感
-                    tension: 0,     // 🔥 0 表示直折线
+                    borderWidth: 3, 
+                    tension: 0,     
                     spanGaps: true
                 });
 
@@ -648,7 +671,7 @@
                     borderColor: color,
                     backgroundColor: color + '33',
                     borderWidth: 2,
-                    tension: 0.4,   // 🔥 0.4 表示平滑曲线
+                    tension: 0.4,   
                     spanGaps: true
                 });
             });
@@ -664,16 +687,9 @@
                     responsive: true,
                     maintainAspectRatio: false,
                     animation: false,
-                    interaction: {
-                        mode: 'index',
-                        intersect: false, 
-                        axis: 'x'
-                    },
+                    interaction: { mode: 'index', intersect: false, axis: 'x' },
                     plugins: {
-                        legend: { 
-                            position: 'bottom', 
-                            labels: { color: '#4a4a4a', boxWidth: 12, font: {size: 11} } 
-                        },
+                        legend: { position: 'bottom', labels: { color: '#4a4a4a', boxWidth: 12, font: {size: 11} } },
                         tooltip: {
                             enabled: false, 
                             external: (context) => externalTooltipHandler(context, 'trend-wrapper', 'trend-tooltip', false)
@@ -697,11 +713,7 @@
                     responsive: true,
                     maintainAspectRatio: false,
                     animation: false,
-                    interaction: {
-                        mode: 'index',
-                        intersect: false,
-                        axis: 'x'
-                    },
+                    interaction: { mode: 'index', intersect: false, axis: 'x' },
                     plugins: {
                         legend: { display: false },
                         tooltip: {
