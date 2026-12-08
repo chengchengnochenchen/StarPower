@@ -69,6 +69,7 @@
             width: 100%; 
             border-collapse: collapse; 
             text-align: center; 
+            white-space: nowrap; /* 防止内容换行导致表格变形 */
         }
 
         th, td { 
@@ -85,6 +86,37 @@
 
         tr:hover { 
             background-color: #fff9fa; 
+        }
+
+        /* 穆祉丞专属高亮样式 */
+        tr.highlight-row {
+            background-color: #ffe4e1 !important; /* 高亮粉色背景 */
+            color: #d1115a !important; /* 深粉色文字，确保清晰可见 */
+        }
+        tr.highlight-row:hover {
+            background-color: #ffd1dc !important; /* 悬停时颜色略深 */
+        }
+        tr.highlight-row td {
+            font-weight: bold; /* 字体加粗 */
+        }
+
+        /* 针对长歌名和歌手名的对齐调整 */
+        .song-name {
+            text-align: left;
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-weight: 500;
+        }
+        
+        .artist-name {
+            color: var(--text-muted);
+        }
+
+        /* 覆盖高亮行的歌手颜色，使其在粉色背景下可见 */
+        tr.highlight-row .artist-name {
+            color: #d1115a;
         }
 
         .up { color: var(--up-color); font-weight: bold; }
@@ -150,6 +182,8 @@
                     <tr>
                         <th>排名</th>
                         <th>排名变化</th>
+                        <th>歌曲</th>
+                        <th>歌手</th>
                         <th>Power指数</th>
                         <th>和上一名票差</th>
                         <th>涨幅</th>
@@ -178,7 +212,7 @@
 
     <script>
         const CSV_FILE = 'star_power_top10.csv';
-        let globalData = []; // 全局缓存数据
+        let globalData = []; 
         let isChartInitialized = false;
 
         function formatNumber(num) {
@@ -217,7 +251,6 @@
                         renderTable();
                         initDatePicker();
                         
-                        // 如果是第一次加载，默认绘制最新一天的图表
                         if (!isChartInitialized) {
                             const latestDate = globalData[0]['时间'].split(' ')[0];
                             document.getElementById('date-picker').value = latestDate;
@@ -266,10 +299,20 @@
                     }
                 }
 
+                // 检测歌手是否为穆祉丞
+                const isMuZhicheng = row['歌手'] && row['歌手'].includes('穆祉丞');
+
                 const tr = document.createElement('tr');
+                // 如果是穆祉丞，则添加高亮 class
+                if (isMuZhicheng) {
+                    tr.className = 'highlight-row';
+                }
+
                 tr.innerHTML = `
                     <td><b>${row['排名']}</b></td>
                     <td>${formatRankChange(row['排名变化'])}</td>
+                    <td class="song-name" title="${row['歌曲']}">${row['歌曲']}</td>
+                    <td class="artist-name">${row['歌手']}</td>
                     <td><b>${formatNumber(power)}</b></td>
                     <td style="color: var(--text-muted);">${rankDiff !== '-' ? '-' + rankDiff : '-'}</td>
                     <td class="${row['涨幅'].includes('+') ? 'up' : ''}">${row['涨幅'] === '—' ? '—' : formatNumber(row['涨幅'])}</td>
@@ -279,17 +322,11 @@
             }
         }
 
-        // 初始化日期选择器
         function initDatePicker() {
             const datePicker = document.getElementById('date-picker');
-            
-            // 获取所有存在的日期并去重
             const uniqueDates = [...new Set(globalData.map(r => r['时间'].split(' ')[0]))];
-            
-            // 限制最大可选日期为最新数据那天，防止选出空数据
             datePicker.max = uniqueDates[0];
             
-            // 监听日期变化
             datePicker.addEventListener('change', function(e) {
                 const selectedDate = e.target.value;
                 if (selectedDate) {
@@ -298,18 +335,11 @@
             });
         }
 
-        // 根据选中的日期渲染图表
         function renderChart(selectedDate) {
-            // 筛选出选中那天的全部数据
             const dayData = globalData.filter(r => r['时间'].startsWith(selectedDate));
-            
-            // 获取该天的所有时间点（按时间正序）
             const uniqueTimes = [...new Set(dayData.map(r => r['时间']))].sort();
-            
-            // 获取该天出现的所有歌曲
             const songs = [...new Set(dayData.map(r => r['歌曲']))];
             
-            // 橙粉色系调色盘
             const colors = ['#ff7e5f', '#feb47b', '#ff9a9e', '#fecfef', '#ffb199', '#ff6a88', '#ff99ac', '#fbc2eb', '#ff758c', '#ff7eb3'];
 
             const datasets = songs.map((song, index) => {
@@ -336,18 +366,15 @@
 
             const ctx = document.getElementById('trendChart').getContext('2d');
             if (window.myChart) {
-                window.myChart.destroy(); // 销毁旧图表
+                window.myChart.destroy(); 
             }
             
-            // 如果没有数据（理论上不会发生，因为限制了 max 日期）
-            if (uniqueTimes.length === 0) {
-                return;
-            }
+            if (uniqueTimes.length === 0) return;
 
             window.myChart = new Chart(ctx, {
                 type: 'line',
                 data: {
-                    labels: uniqueTimes.map(t => t.split(' ')[1]), // 只显示时分，如 "08:00"
+                    labels: uniqueTimes.map(t => t.split(' ')[1]), 
                     datasets: datasets
                 },
                 options: {
@@ -387,7 +414,6 @@
         }
 
         window.onload = loadData;
-        // 只刷新表格数据，不重置用户选择的图表日期
         setInterval(async () => {
             try {
                 const response = await fetch(CSV_FILE + '?t=' + new Date().getTime());
@@ -398,9 +424,8 @@
                     complete: function(results) {
                         if (results.data.length > 0) {
                             globalData = results.data.sort((a, b) => new Date(b['时间']) - new Date(a['时间']));
-                            renderTable(); // 只更新表格
+                            renderTable(); 
                             
-                            // 如果当前选择的是最新日期，则同步更新图表
                             const datePicker = document.getElementById('date-picker');
                             if (datePicker.value === globalData[0]['时间'].split(' ')[0]) {
                                 renderChart(datePicker.value);
