@@ -226,7 +226,7 @@
             box-shadow: 0 4px 15px rgba(255, 126, 95, 0.2);
             pointer-events: none;
             opacity: 0;
-            min-width: 280px;
+            min-width: 300px;
             font-family: inherit;
             position: absolute;
             z-index: 100;
@@ -251,16 +251,23 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 4px;
+            margin-bottom: 5px;
             font-size: 12px;
         }
         .custom-tooltip .tooltip-list li:last-child { margin-bottom: 0; }
+        
+        .custom-tooltip .rank-badge {
+            color: var(--primary-orange);
+            font-weight: bold;
+            min-width: 28px;
+            text-align: left;
+        }
         .custom-tooltip .color-box {
             width: 8px;
             height: 8px;
             border-radius: 2px;
             display: inline-block;
-            margin-right: 6px;
+            margin-right: 4px;
             flex-shrink: 0;
         }
         .custom-tooltip .song-info {
@@ -283,7 +290,7 @@
         .custom-tooltip .values {
             text-align: right;
             white-space: nowrap;
-            margin-left: 10px;
+            margin-left: 8px;
         }
         .custom-tooltip .val-power { color: var(--text-main); font-weight: bold; }
         .custom-tooltip .val-gain { color: var(--up-color); margin-left: 4px; }
@@ -314,7 +321,7 @@
             h2 { font-size: 18px; margin-top: 30px; }
             
             .custom-tooltip {
-                min-width: 220px;
+                min-width: 260px;
                 max-width: 90vw;
             }
         }
@@ -369,7 +376,7 @@
         let currentTrendDatasets = [];
         let currentPowerDatasets = [];
         let currentLabels = [];
-        let currentSongsArtistMap = {};
+        let currentSongsInfoMap = {}; // 存储歌手和排名
 
         function formatNumber(num) {
             if (isNaN(num)) return num;
@@ -414,27 +421,32 @@
 
                 const datasets = isPowerChart ? currentPowerDatasets : currentTrendDatasets;
                 
-                let listData = datasets.map(ds => ({
-                    song: ds.label,
-                    color: ds.borderColor,
-                    power: ds.data[index],
-                    gain: currentTrendDatasets.find(t => t.label === ds.label).data[index]
-                })).filter(d => d.power !== null && d.power !== undefined);
+                let listData = datasets.map(ds => {
+                    const info = currentSongsInfoMap[ds.label] || { artist: '', rank: '-' };
+                    return {
+                        song: ds.label,
+                        color: ds.borderColor,
+                        power: ds.data[index],
+                        gain: currentTrendDatasets.find(t => t.label === ds.label).data[index],
+                        artist: info.artist,
+                        rank: info.rank
+                    };
+                }).filter(d => d.power !== null && d.power !== undefined);
 
+                // 按 Power 指数降序排列
                 listData.sort((a, b) => b.power - a.power);
 
                 let html = `<div class="tooltip-title">${label}</div><ul class="tooltip-list">`;
                 listData.forEach(d => {
                     const gainStr = d.gain !== null ? (d.gain > 0 ? `+${formatNumber(d.gain)}` : formatNumber(d.gain)) : '0';
-                    // 从 map 里取出对应的歌手名
-                    const artistName = currentSongsArtistMap[d.song] || '';
                     
                     html += `
                         <li>
+                            <span class="rank-badge">#${d.rank}</span>
                             <div class="color-box" style="background-color:${d.color}"></div>
                             <div class="song-info">
                                 <span class="song-name">${d.song}</span>
-                                <span class="song-artist">(${artistName})</span>
+                                <span class="song-artist">(${d.artist})</span>
                             </div>
                             <div class="values">
                                 <span class="val-power">${formatNumber(d.power)}</span>
@@ -534,6 +546,7 @@
                 const song = row['歌曲'];
                 const artist = row['歌手'];
                 const power = parseInt(row['Power指数']);
+                const rank = row['排名'];
                 
                 let rankDiff = '-';
                 if (i > 0) {
@@ -587,7 +600,7 @@
                 `;
 
                 tr.innerHTML = `
-                    <td class="rank-col">${formatRankWithChange(row['排名'], row['排名变化'])}</td>
+                    <td class="rank-col">${formatRankWithChange(rank, row['排名变化'])}</td>
                     <td class="song-artist-cell" title="${song} - ${artist}">
                         <div class="song-title">${song}</div>
                         <div class="artist-name">${artist}</div>
@@ -614,14 +627,18 @@
 
         function renderCharts(selectedDate) {
             const dayData = globalData.filter(r => r['时间'].startsWith(selectedDate));
-            const songs = [...new Set(dayData.map(r => r['歌曲']))];
             
+            // 获取当天最新的 Top10 数据用于排名和歌手信息
+            const latestTimeForDay = dayData[0] ? dayData[0]['时间'] : '';
+            const latestDataForDay = dayData.filter(r => r['时间'] === latestTimeForDay);
+
+            const songs = [...new Set(dayData.map(r => r['歌曲']))];
             const colors = ['#ff7e5f', '#feb47b', '#ff9a9e', '#fecfef', '#ffb199', '#ff6a88', '#ff99ac', '#fbc2eb', '#ff758c', '#ff7eb3'];
 
             currentTrendDatasets = [];
             currentPowerDatasets = [];
             currentLabels = [];
-            currentSongsArtistMap = {}; // 重置歌手映射
+            currentSongsInfoMap = {}; // 重置信息映射
 
             for (let h = 0; h < 24; h++) {
                 currentLabels.push(`${h.toString().padStart(2, '0')}:00`);
@@ -631,9 +648,13 @@
                 const trendData = [];
                 const powerData = [];
                 
-                const songData = dayData.find(r => r['歌曲'] === song);
-                if (songData) {
-                    currentSongsArtistMap[song] = songData['歌手'];
+                // 从当天的榜单中找这首歌的歌手和排名信息
+                const songInfoRow = latestDataForDay.find(r => r['歌曲'] === song) || dayData.find(r => r['歌曲'] === song);
+                if (songInfoRow) {
+                    currentSongsInfoMap[song] = {
+                        artist: songInfoRow['歌手'],
+                        rank: songInfoRow['排名']
+                    };
                 }
 
                 for (let h = 0; h < 24; h++) {
@@ -652,34 +673,34 @@
 
                 const color = colors[index % colors.length];
 
-                // 涨幅数据集：线条变细，圆点变小
+                // 涨幅数据集：线细、圆点小
                 currentTrendDatasets.push({
                     label: song,
                     data: trendData,
                     borderColor: color,
                     backgroundColor: color + '33',
-                    borderWidth: 1.5,    // 🔥 线条变细
-                    tension: 0,          // 直折线
-                    pointRadius: 2,      // 🔥 圆点变小
-                    pointHoverRadius: 4, // 🔥 悬停时圆点大小
+                    borderWidth: 1.5,    
+                    tension: 0,          
+                    pointRadius: 2,      
+                    pointHoverRadius: 4, 
                     spanGaps: true
                 });
 
-                // Power 数据集：保持圆润，圆点变小
+                // Power 数据集：曲线、圆点小
                 currentPowerDatasets.push({
                     label: song,
                     data: powerData,
                     borderColor: color,
                     backgroundColor: color + '33',
                     borderWidth: 2,
-                    tension: 0.4,
-                    pointRadius: 2,      // 🔥 圆点变小
+                    tension: 0.4,   
+                    pointRadius: 2,      
                     pointHoverRadius: 4,
                     spanGaps: true
                 });
             });
 
-            // 渲染涨幅图（折线）
+            // 渲染涨幅图
             const trendCtx = document.getElementById('trendChart').getContext('2d');
             if (trendChartInstance) trendChartInstance.destroy(); 
             
@@ -704,7 +725,7 @@
                             title: { display: false }, 
                             grid: { display: false },
                             ticks: {
-                                maxTicksLimit: 12, // 移动端防止X轴文字重叠
+                                maxTicksLimit: 12,
                                 maxRotation: 45,
                                 minRotation: 45
                             }
@@ -713,7 +734,7 @@
                 }
             });
 
-            // 渲染 Power 图（曲线）
+            // 渲染 Power 图
             const powerCtx = document.getElementById('powerChart').getContext('2d');
             if (powerChartInstance) powerChartInstance.destroy();
 
@@ -748,7 +769,7 @@
                             title: { display: false }, 
                             grid: { display: false },
                             ticks: {
-                                maxTicksLimit: 12, // 移动端防止X轴文字重叠
+                                maxTicksLimit: 12,
                                 maxRotation: 45,
                                 minRotation: 45
                             }
