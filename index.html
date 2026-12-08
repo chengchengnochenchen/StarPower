@@ -226,7 +226,6 @@
             box-shadow: 0 4px 15px rgba(255, 126, 95, 0.2);
             pointer-events: none;
             opacity: 0;
-            /* 移除过渡动画，防止鼠标移动时卡顿闪烁 */
             min-width: 280px;
             font-family: inherit;
             position: absolute;
@@ -442,7 +441,6 @@
                 left = tooltip.caretX - tooltipEl.offsetWidth - 15;
             }
 
-            // 使用 transform 定位，提高渲染性能
             tooltipEl.style.transform = `translate(${left}px, ${tooltip.caretY}px) translateY(-50%)`;
         }
 
@@ -632,28 +630,30 @@
 
                 const color = colors[index % colors.length];
 
+                // 涨幅数据集：tension 设为 0，直折线
                 currentTrendDatasets.push({
                     label: song,
                     data: trendData,
                     borderColor: color,
                     backgroundColor: color + '33',
-                    borderWidth: 2,
-                    tension: 0.4,
+                    borderWidth: 3, // 线条加粗一点更有力量感
+                    tension: 0,     // 🔥 0 表示直折线
                     spanGaps: true
                 });
 
+                // Power 数据集：tension 设为 0.4，平滑曲线
                 currentPowerDatasets.push({
                     label: song,
                     data: powerData,
                     borderColor: color,
                     backgroundColor: color + '33',
                     borderWidth: 2,
-                    tension: 0.4,
+                    tension: 0.4,   // 🔥 0.4 表示平滑曲线
                     spanGaps: true
                 });
             });
 
-            // 渲染涨幅图
+            // 渲染涨幅图（折线）
             const trendCtx = document.getElementById('trendChart').getContext('2d');
             if (trendChartInstance) trendChartInstance.destroy(); 
             
@@ -664,7 +664,6 @@
                     responsive: true,
                     maintainAspectRatio: false,
                     animation: false,
-                    // 🔥 核心修改：交互模式
                     interaction: {
                         mode: 'index',
                         intersect: false, 
@@ -687,7 +686,7 @@
                 }
             });
 
-            // 渲染 Power 图
+            // 渲染 Power 图（曲线）
             const powerCtx = document.getElementById('powerChart').getContext('2d');
             if (powerChartInstance) powerChartInstance.destroy();
 
@@ -698,7 +697,6 @@
                     responsive: true,
                     maintainAspectRatio: false,
                     animation: false,
-                    // 🔥 核心修改：交互模式
                     interaction: {
                         mode: 'index',
                         intersect: false,
