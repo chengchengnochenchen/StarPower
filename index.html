@@ -85,7 +85,7 @@
         table { 
             width: 100%; 
             border-collapse: collapse; 
-            text-align: right; /* 表格数据右对齐 */
+            text-align: left; /* 🔥 表格数据左对齐 */
             white-space: nowrap; 
             table-layout: fixed; 
         }
@@ -106,7 +106,7 @@
             font-weight: 600;
             letter-spacing: 1px;
             border-bottom: none;
-            text-align: center; /* 表头保持居中 */
+            text-align: center; /* 表头居中 */
         }
 
         tbody tr:hover { background-color: #fff9fa; }
@@ -314,7 +314,7 @@
             .container { padding: 10px; border-radius: 12px; }
             h1 { font-size: 20px; margin-top: 10px; }
 
-            table { white-space: normal; text-align: right; /* 手机端依然右对齐 */ }
+            table { white-space: normal; text-align: left; /* 手机端依然左对齐 */ }
             th, td { padding: 8px 4px; font-size: 12px; }
             th { font-size: 11px; letter-spacing: 0; }
             .rank-col { min-width: auto; }
@@ -447,7 +447,6 @@
                 let listData = datasets.map(ds => {
                     const info = currentSongsInfoMap[ds.label] || { artist: '', rank: '-' };
                     
-                    // 🔥 核心修改：如果是 Power 图表，显示当日总涨幅；如果是涨幅图表，显示单次涨幅
                     let displayGain;
                     if (isPowerChart) {
                         displayGain = currentDailyGainMap[ds.label]; // 当天总涨幅
@@ -662,7 +661,6 @@
             const latestTimeForDay = dayData[0] ? dayData[0]['时间'] : '';
             const latestDataForDay = dayData.filter(r => r['时间'] === latestTimeForDay);
             
-            // 当天最早的数据（0点或开盘数据）
             const todayFirstData = dayData[dayData.length - 1];
 
             const songs = [...new Set(dayData.map(r => r['歌曲']))];
@@ -676,7 +674,7 @@
             currentPowerDatasets = [];
             currentLabels = [];
             currentSongsInfoMap = {}; 
-            currentDailyGainMap = {}; // 重置当日总涨幅数据
+            currentDailyGainMap = {}; 
 
             for (let h = 0; h < 24; h++) {
                 currentLabels.push(h.toString()); 
@@ -694,7 +692,6 @@
                     };
                 }
 
-                // 🔥 计算这首歌当天的总涨幅
                 if (todayFirstData) {
                     const morningRow = dayData.find(r => r['时间'] === todayFirstData['时间'] && r['歌曲'] === song);
                     if (morningRow) {
@@ -702,7 +699,7 @@
                         const morningPower = parseInt(morningRow['Power指数']);
                         currentDailyGainMap[song] = latestPower - morningPower;
                     } else {
-                        currentDailyGainMap[song] = 0; // 如果早上没这首歌，算0或者NEW
+                        currentDailyGainMap[song] = 0; 
                     }
                 }
 
