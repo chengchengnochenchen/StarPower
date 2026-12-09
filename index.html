@@ -376,7 +376,7 @@
         let currentTrendDatasets = [];
         let currentPowerDatasets = [];
         let currentLabels = [];
-        let currentSongsInfoMap = {}; // 存储歌手和排名
+        let currentSongsInfoMap = {};
 
         function formatNumber(num) {
             if (isNaN(num)) return num;
@@ -417,7 +417,7 @@
 
             if (tooltip.body) {
                 const index = tooltip.dataPoints[0].dataIndex;
-                const label = currentLabels[index];
+                const label = currentLabels[index] + ":00"; // 悬浮窗里显示完整时间
 
                 const datasets = isPowerChart ? currentPowerDatasets : currentTrendDatasets;
                 
@@ -633,18 +633,18 @@
 
             const songs = [...new Set(dayData.map(r => r['歌曲']))];
             
-            // 🔥 方案A：高级橙粉色系（拉开深浅明暗差异，前几名鲜艳，后几名淡雅）
+            // 🔥 纯橙粉色系，但通过极度拉开明暗度来区分（鲜艳 -> 暗淡）
             const colors = [
-                '#ff4d4f', // 1. 醒目红
+                '#ff4d4f', // 1. 极鲜艳红
                 '#ff7a45', // 2. 亮橙
                 '#ffa940', // 3. 金黄
                 '#ff85c0', // 4. 亮粉
                 '#ff9c6e', // 5. 肉橘
                 '#ffc069', // 6. 浅金
                 '#ffadd2', // 7. 浅粉
-                '#ffd8bf', // 8. 浅桃
-                '#ffc0cb', // 9. 粉红
-                '#ffb6c1'  // 10. 浅玫瑰
+                '#ffd8bf', // 8. 极浅桃
+                '#ffc0cb', // 9. 柔和粉
+                '#d3d3d3'  // 10. 浅灰（最不显眼）
             ];
 
             currentTrendDatasets = [];
@@ -652,7 +652,7 @@
             currentLabels = [];
             currentSongsInfoMap = {}; 
 
-            // 🔥 恢复固定 24 小时，且只显示数字 0-23
+            // 🔥 固定 24 小时，且只显示数字 0-23
             for (let h = 0; h < 24; h++) {
                 currentLabels.push(h.toString()); 
             }
@@ -684,30 +684,33 @@
                 }
 
                 const color = colors[index % colors.length];
+                
+                // 🔥 核心优化：让前3名的线条更粗、最鲜艳；后面的变细、变淡
+                const isTop3 = index < 3;
+                const lineWidth = isTop3 ? 2.5 : 1.2;
+                const lineOpacity = isTop3 ? 'ff' : '99'; // 后面的线条增加透明度
 
-                // 🔥 涨幅数据集：线细、平时隐藏圆点、极轻微的平滑
                 currentTrendDatasets.push({
                     label: song,
                     data: trendData,
                     borderColor: color,
                     backgroundColor: color + '33',
-                    borderWidth: 1.5,    
-                    tension: 0.1,        // 微平滑，不至于太生硬
-                    pointRadius: 0,      // 平时隐藏圆点
-                    pointHoverRadius: 4, // 悬停时显示
+                    borderWidth: lineWidth,    
+                    tension: 0.3,            // 🔥 增加平滑度
+                    pointRadius: 0,      
+                    pointHoverRadius: 5, 
                     spanGaps: true
                 });
 
-                // Power 数据集
                 currentPowerDatasets.push({
                     label: song,
                     data: powerData,
                     borderColor: color,
                     backgroundColor: color + '33',
-                    borderWidth: 1.5,
+                    borderWidth: lineWidth,
                     tension: 0.3,   
                     pointRadius: 0,      
-                    pointHoverRadius: 4,
+                    pointHoverRadius: 5,
                     spanGaps: true
                 });
             });
@@ -735,15 +738,17 @@
                         y: { 
                             beginAtZero: true, 
                             title: { display: false }, 
-                            grid: { color: '#f5f5f5' } // 网格线调浅
+                            grid: { color: '#f5f5f5' },
+                            grace: '10%' // Y轴顶部留点空隙
                         },
                         x: { 
                             title: { display: false }, 
                             grid: { display: false },
                             ticks: {
-                                maxTicksLimit: 12,
-                                maxRotation: 45,
-                                minRotation: 45
+                                autoSkip: false, // 强制显示所有 24 个数字
+                                maxRotation: 0,  // 🔥 绝对不倾斜
+                                minRotation: 0,
+                                font: { size: 10 } // 字体稍微缩小防止挤在一起
                             }
                         }
                     }
@@ -773,6 +778,7 @@
                         y: { 
                             title: { display: false }, 
                             grid: { color: '#f5f5f5' },
+                            grace: '10%', // Y轴顶部留点空隙
                             ticks: {
                                 callback: function(value) {
                                     if (value >= 1000000) return (value / 1000000).toFixed(1) + 'M';
@@ -785,9 +791,10 @@
                             title: { display: false }, 
                             grid: { display: false },
                             ticks: {
-                                maxTicksLimit: 12,
-                                maxRotation: 45,
-                                minRotation: 45
+                                autoSkip: false, // 强制显示所有 24 个数字
+                                maxRotation: 0,  // 🔥 绝对不倾斜
+                                minRotation: 0,
+                                font: { size: 10 }
                             }
                         }
                     }
