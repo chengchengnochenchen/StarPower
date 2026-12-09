@@ -7,105 +7,112 @@ import time
 from datetime import datetime, timezone, timedelta
 from playwright.sync_api import sync_playwright
 
+# 确保这个链接是最新的
 URL = "https://i2.y.qq.com/n3/ocs/template/monthly_star/1Hu2t1/index.html?k=8338bd4d-8114-4248-849e-07ffb3cc6a2b_Yl3yl.Z1twxmk_page&ADTAG=nr_dfb_starpower&searchid=11658094526657496386,&hosteuin=oK6kowEAoK4z7K-5NKvPoeSk7n**"
 CSV_FILE = "star_power_top10.csv"
 HEADERS = ["时间", "排名", "排名变化", "歌曲", "歌手", "Power指数", "涨幅"]
-
-# 🔥 定义北京时区 (UTC+8)
 BEIJING_TZ = timezone(timedelta(hours=8))
 
 
 def fetch_rendered_text():
-    max_retries = 2
+    max_retries = 3
     for attempt in range(1, max_retries + 1):
         print(f"尝试加载页面 (第 {attempt}/{max_retries} 次)...")
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
             context = browser.new_context(
-                user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+                user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
                 viewport={"width": 1280, "height": 800}
             )
-
-            # 拦截图片、视频、字体、样式表，加速加载
-            context.route("**/*",
-                          lambda route: route.abort() if route.request.resource_type in ["image", "media", "font",
-                                                                                         "stylesheet"] else route.continue_())
+            # 拦截图片视频等资源加速
+            context.route("**/*", lambda route: route.abort() if route.request.resource_type in ["image", "media",
+                                                                                                 "font"] else route.continue_())
 
             page = context.new_page()
             try:
-                page.goto(URL, wait_until="domcontentloaded", timeout=30000)
+                # 🔥 优化1：等待 networkidle（网络空闲），超时增加到 60 秒
+                page.goto(URL, wait_until="networkidle", timeout=60000)
+
+                # 等待数据加载出来
                 page.wait_for_timeout(3000)
                 text = page.inner_text("body")
 
-                if "Power指数" in text:
+                if "Power指数" in text or "梓渝" in text:
+                    print("✅ 页面加载成功，数据已获取。")
                     browser.close()
                     return text
                 else:
-                    print("⚠️ 页面加载了，但未找到数据。")
-                    if attempt == max_retries:
-                        page.screenshot(path="debug_error.png", full_page=True)
+                    print("⚠️ 页面加载了，但未找到数据。可能数据还没渲染出来。")
+                    page.wait_for_timeout(3000)
+                    text = page.inner_text("body")
+                    if "Power指数" in text:
                         browser.close()
                         return text
             except Exception as e:
                 print(f"❌ 第 {attempt} 次请求失败: {e}")
-                if attempt == max_retries:
-                    browser.close()
-                    return ""
 
             browser.close()
-            time.sleep(2)
+            time.sleep(5)
     return ""
 
 
 def parse_top10(text):
     if not text:
         return []
+
+    # 把一整段文字按行分开，去掉空白
     lines = [l.strip() for l in text.splitlines() if l.strip()]
     results = []
-    i = 0
-    while i < len(lines) and len(results) < 10:
-        line = lines[i]
-        if re.fullmatch(r"\d{2}", line):
-            rank = int(line)
-            if i + 3 < len(lines):
-                song = lines[i + 1]
-                artist = lines[i + 2]
-                power_line = lines[i + 3]
-                m = re.search(r"Power指数[：:]\s*(\d+)", power_line)
-                if m:
-                    results.append({
-                        "rank": rank,
-                        "song": song,
-                        "artist": artist,
-                        "power": int(m.group(1)),
-                    })
-                    i += 4
-                    continue
-        i += 1
+
+    # 使用正则匹配，从截图中看，数据一般是：排名(2位数字) -> 歌曲名 -> 歌手名 -> Power指数...
+    for i in range(len(lines) - 3):
+        # 寻找 01, 02 这种格式的排名
+        if re.fullmatch(r"\d{2}", lines[i]):
+            rank = int(lines[i])
+            song = lines[i + 1]
+            artist = lines[i + 2]
+            power_line = lines[i + 3]
+
+            # 提取 Power 后面的数字
+            m = re.search(r"Power指数[：:]\s*([\d,]+)", power_line)
+            if not m:
+                # 如果没带逗号，试试直接找数字
+                m = re.search(r"Power指数.*?(\d+)", power_line)
+
+            if m:
+                power_str = m.group(1).replace(",", "")  # 去掉千分位逗号
+                results.append({
+                    "rank": rank,
+                    "song": song,
+                    "artist": artist,
+                    "power": int(power_str),
+                })
+
+            # 如果找到了 10 条，提前结束
+            if len(results) >= 10:
+                break
+
     return results
 
+
+# ... 后面的 load_last_snapshot 和 main 函数和你原来的代码完全一样，可以直接用 ...
 
 def load_last_snapshot():
     if not os.path.exists(CSV_FILE):
         return {}
-
     rows = []
     try:
         with open(CSV_FILE, encoding="utf-8-sig") as f:
             rows = list(csv.DictReader(f))
     except UnicodeDecodeError:
-        print("检测到旧 CSV 编码不是 UTF-8，正在尝试用 GBK 兼容读取...")
         with open(CSV_FILE, encoding="gb18030", errors="ignore") as f:
             rows = list(csv.DictReader(f))
-
     if not rows:
         return {}
-
     try:
         last_ts = max(r["时间"] for r in rows if r.get("时间"))
     except Exception:
         return {}
-
     snapshot = {}
     for r in rows:
         if r.get("时间") == last_ts:
@@ -130,8 +137,6 @@ def main():
 
     last_snapshot = load_last_snapshot()
     enriched = []
-
-    # 🔥 写入当前北京时间
     now_str = datetime.now(BEIJING_TZ).strftime("%Y-%m-%d %H:%M")
 
     for item in current:
