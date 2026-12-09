@@ -705,7 +705,7 @@
                 const color = colors[index % colors.length];
                 const lineWidth = index < 3 ? 2.5 : 1.2;
 
-                // 第二张图表（涨幅对比）：使用纯折线效果，直线连接，显示数据点，空值断开
+                // 第二张图表（涨幅对比）：使用纯折线效果，直线连接，默认不显示数据点，空值断开
                 currentTrendDatasets.push({ 
                     label: song, 
                     data: trendData, 
@@ -713,8 +713,8 @@
                     backgroundColor: color + '33', 
                     borderWidth: lineWidth, 
                     tension: 0,          // 设为 0 让线条变直（折线）
-                    pointRadius: 2,      // 显示数据点，增强折线感
-                    pointHoverRadius: 5, 
+                    pointRadius: 0,      // 隐藏数据点
+                    pointHoverRadius: 5, // 鼠标移上去显示点
                     spanGaps: false      // 遇到空值断开
                 });
                 
