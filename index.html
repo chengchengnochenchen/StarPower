@@ -653,8 +653,15 @@
         }
 
         function renderCharts(selectedDate) {
+            // 获取当天的数据
             const dayData = globalData.filter(r => r['时间'].startsWith(selectedDate));
             
+            // 找前一天的数据（用于取前一天 23:58 的跨天数据）
+            const prevDateObj = new Date(selectedDate);
+            prevDateObj.setDate(prevDateObj.getDate() - 1);
+            const prevDateStr = prevDateObj.toISOString().split('T')[0];
+            const prevDayData = globalData.filter(r => r['时间'].startsWith(prevDateStr));
+
             const latestTimeForDay = dayData[0] ? dayData[0]['时间'] : '';
             const latestDataForDay = dayData.filter(r => r['时间'] === latestTimeForDay);
             
@@ -673,13 +680,14 @@
             currentSongsInfoMap = {}; 
             currentDailyGainMap = {}; 
 
-            for (let h = 0; h < 24; h++) {
+            // 生成 0 到 24 的刻度，共 25 个点
+            for (let h = 0; h <= 24; h++) {
                 currentLabels.push(h.toString()); 
             }
 
             songs.forEach((song, index) => {
-                const trendData = [];
-                const powerData = [];
+                const trendData = Array(25).fill(null);
+                const powerData = Array(25).fill(null);
                 
                 const songInfoRow = latestDataForDay.find(r => r['歌曲'] === song) || dayData.find(r => r['歌曲'] === song);
                 if (songInfoRow) {
@@ -700,32 +708,46 @@
                     }
                 }
 
-                for (let h = 0; h < 24; h++) {
-                    // 初始化给 null，后面填值
-                    trendData.push(null);
-                    powerData.push(null);
+                // 1. 处理前一天晚上 23:58 的数据，放到 0 点（次日零点）
+                if (prevDayData.length > 0) {
+                    const prevLatestTime = prevDayData[0]['时间']; 
+                    const prevHour = parseInt(prevLatestTime.split(' ')[1].split(':')[0]);
+                    const prevMinute = parseInt(prevLatestTime.split(' ')[1].split(':')[1]);
+
+                    // 如果前一天最后一抓是 23:30 之后的，就作为新一天 0 点的起始数据
+                    if (prevHour === 23 && prevMinute >= 30) {
+                        const prevRow = prevDayData.find(r => r['时间'] === prevLatestTime && r['歌曲'] === song);
+                        if (prevRow) {
+                            powerData[0] = parseInt(prevRow['Power指数']);
+                            trendData[0] = 0; // 新一天，涨幅归零
+                        }
+                    }
                 }
 
-                // 遍历当天的数据
+                // 2. 处理当天的数据
                 dayData.forEach(row => {
                     if (row['歌曲'] !== song) return;
                     
-                    const timeStr = row['时间']; // 如 "2026-12-09 12:58"
+                    const timeStr = row['时间']; 
                     let hour = parseInt(timeStr.split(' ')[1].split(':')[0]);
                     const minute = parseInt(timeStr.split(' ')[1].split(':')[1]);
 
-                    // 🔥 核心逻辑：分钟数 >= 30，算作下一个整点
                     if (minute >= 30) {
                         hour += 1;
                     }
-                    
-                    // 如果过了24点，循环到0点，这里为了让图表不越界，如果 h=24，就填到索引23
-                    let chartIndex = hour;
-                    if (hour === 24) chartIndex = 23;
 
                     const gain = row['涨幅'];
-                    trendData[chartIndex] = (gain === '—' || gain === 'NEW') ? 0 : parseInt(gain);
-                    powerData[chartIndex] = parseInt(row['Power指数']);
+                    let gainValue = (gain === '—' || gain === 'NEW') ? 0 : parseInt(gain);
+                    
+                    // 如果是 24 点，由于代表第二天的开始，涨幅也应该处理为 0（如果你需要 24 点保持当天的涨幅，这里可以不加）
+                    // 但为了衔接下一天的 0 点，这里把 24 点的涨幅设成 0 或者当天的最终涨幅都可以。
+                    // 暂时保持：24 点显示当天正常涨幅
+                    if (hour === 24) {
+                        gainValue = 0; 
+                    }
+
+                    trendData[hour] = gainValue;
+                    powerData[hour] = parseInt(row['Power指数']);
                 });
 
                 const color = colors[index % colors.length];
@@ -851,28 +873,4 @@
                     header: true,
                     skipEmptyLines: true,
                     complete: function(results) {
-                        if (results.data.length > 0) {
-                            let rawData = results.data.sort((a, b) => new Date(b['时间']) - new Date(a['时间']));
-                            
-                            const latestDateStr = rawData[0]['时间'].split(' ')[0];
-                            const limitDate = new Date(latestDateStr);
-                            limitDate.setDate(limitDate.getDate() - 3);
-                            const limitStr = limitDate.toISOString().split('T')[0];
-
-                            globalData = rawData.filter(row => row['时间'].split(' ')[0] >= limitStr);
-                            renderTable(); 
-                            
-                            const datePicker = document.getElementById('date-picker');
-                            if (datePicker.value === latestDateStr) {
-                                renderCharts(datePicker.value);
-                            }
-                        }
-                    }
-                });
-            } catch (e) {
-                console.log("自动刷新失败", e);
-            }
-        }, 5 * 60 * 1000); 
-    </script>
-</body>
-</html>
+                        if (results.data.length > 
