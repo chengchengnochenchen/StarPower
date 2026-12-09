@@ -118,30 +118,43 @@
         tbody tr.highlight-row:hover { background-color: #ffd1dc !important; }
         tbody tr.highlight-row td { font-weight: bold; }
 
-        .merged-cell { line-height: 1.4; }
+        /* ===== 电脑端：单元格内部合并成一行 ===== */
+        .merged-cell { line-height: 1.4; white-space: nowrap; }
+        
         .merged-cell .main-val {
             font-weight: bold;
             font-size: 15px;
             color: var(--text-main);
+            display: inline; 
+            margin-right: 6px; 
         }
+        
         .merged-cell .sub-val {
-            font-size: 12px;
+            font-size: 13px;
             color: var(--text-muted);
             font-weight: normal;
+            display: inline; 
         }
+
         tbody tr.highlight-row .merged-cell .main-val { color: #d1115a; }
         tbody tr.highlight-row .merged-cell .sub-val { color: #d1115a; opacity: 0.8; }
 
-        .song-artist-cell { line-height: 1.4; }
+        .song-artist-cell { line-height: 1.4; white-space: nowrap; }
+        
         .song-artist-cell .song-title {
             font-weight: bold;
             font-size: 15px;
             color: var(--text-main);
+            display: inline; 
+            margin-right: 6px; 
         }
+        
         .song-artist-cell .artist-name {
-            font-size: 12px;
+            font-size: 13px;
             color: var(--text-muted);
+            display: inline; 
         }
+        
         tbody tr.highlight-row .song-artist-cell .song-title,
         tbody tr.highlight-row .song-artist-cell .artist-name { color: #d1115a; }
 
@@ -150,7 +163,7 @@
         .new { color: var(--highlight-pink); font-weight: bold; }
         
         .rank-col { min-width: 80px; }
-        .gain-divider { color: #ccc; margin: 0 2px; font-weight: normal; }
+        .gain-divider { color: #ccc; margin: 0 4px; font-weight: normal; }
 
         .chart-controls {
             display: flex;
@@ -295,6 +308,7 @@
         .custom-tooltip .val-power { color: var(--text-main); font-weight: bold; }
         .custom-tooltip .val-gain { color: var(--up-color); margin-left: 4px; }
 
+        /* ================= 移动端专属：保持上下两行 ================= */
         @media (max-width: 768px) {
             body { padding: 10px; }
             .container { padding: 10px; border-radius: 12px; }
@@ -310,11 +324,17 @@
             th:nth-child(3), td:nth-child(3) { width: 22%; }
             th:nth-child(4), td:nth-child(4) { width: 20%; }
 
-            .merged-cell .main-val { font-size: 13px; }
-            .merged-cell .sub-val { font-size: 10px; }
+            /* 移动端强制恢复上下两行块级显示 */
+            .merged-cell { white-space: normal; }
+            .merged-cell .main-val { display: block; font-size: 13px; margin-right: 0; }
+            .merged-cell .sub-val { display: block; font-size: 10px; margin-top: 2px; }
             
-            .song-artist-cell .song-title { font-size: 13px; line-height: 1.2; }
-            .song-artist-cell .artist-name { font-size: 10px; margin-top: 2px; }
+            .song-artist-cell { white-space: normal; }
+            .song-artist-cell .song-title { display: block; font-size: 13px; line-height: 1.2; margin-right: 0; }
+            .song-artist-cell .artist-name { display: block; font-size: 10px; margin-top: 2px; }
+
+            .gain-divider { display: none; } /* 手机端不需要斜杠分隔 */
+            .gain-divider::before { content: ""; } /* 清除 */
 
             .chart-controls { flex-direction: column; gap: 8px; }
             .chart-wrapper { height: 350px; padding: 5px; }
@@ -396,8 +416,9 @@
             let hStr = (hourly === 'NEW' || hourly === '-') ? hourly : `<span style="color: var(--primary-orange); font-weight: bold;">${hourly}</span>`;
             let dStr = (daily === 'NEW' || daily === '-') ? daily : `<span style="color: var(--highlight-pink); font-weight: bold;">${daily}</span>`;
             
+            // 这里用换行符 <br> 是因为移动端如果强制换行，它依然能生效。在电脑端，我用了 CSS 控制父元素，但这里输出还是带上分隔符
             if (hStr && dStr && hStr !== '-') {
-                return `${hStr}<br><span class="gain-divider">/</span>${dStr}`; 
+                return `${hStr} <span class="gain-divider">/</span> ${dStr}`; 
             }
             if (hStr && hStr !== '-') return hStr;
             if (dStr && dStr !== '-') return dStr;
@@ -417,7 +438,7 @@
 
             if (tooltip.body) {
                 const index = tooltip.dataPoints[0].dataIndex;
-                const label = currentLabels[index] + ":00"; // 悬浮窗里显示完整时间
+                const label = currentLabels[index] + ":00";
 
                 const datasets = isPowerChart ? currentPowerDatasets : currentTrendDatasets;
                 
@@ -433,7 +454,6 @@
                     };
                 }).filter(d => d.power !== null && d.power !== undefined);
 
-                // 按 Power 指数降序排列
                 listData.sort((a, b) => b.power - a.power);
 
                 let html = `<div class="tooltip-title">${label}</div><ul class="tooltip-list">`;
@@ -633,18 +653,9 @@
 
             const songs = [...new Set(dayData.map(r => r['歌曲']))];
             
-            // 🔥 纯橙粉色系，但通过极度拉开明暗度来区分（鲜艳 -> 暗淡）
             const colors = [
-                '#ff4d4f', // 1. 极鲜艳红
-                '#ff7a45', // 2. 亮橙
-                '#ffa940', // 3. 金黄
-                '#ff85c0', // 4. 亮粉
-                '#ff9c6e', // 5. 肉橘
-                '#ffc069', // 6. 浅金
-                '#ffadd2', // 7. 浅粉
-                '#ffd8bf', // 8. 极浅桃
-                '#ffc0cb', // 9. 柔和粉
-                '#d3d3d3'  // 10. 浅灰（最不显眼）
+                '#ff4d4f', '#ff7a45', '#ffa940', '#ff85c0', '#ff9c6e', 
+                '#ffc069', '#ffadd2', '#ffd8bf', '#ffc0cb', '#d3d3d3'
             ];
 
             currentTrendDatasets = [];
@@ -652,7 +663,6 @@
             currentLabels = [];
             currentSongsInfoMap = {}; 
 
-            // 🔥 固定 24 小时，且只显示数字 0-23
             for (let h = 0; h < 24; h++) {
                 currentLabels.push(h.toString()); 
             }
@@ -684,11 +694,8 @@
                 }
 
                 const color = colors[index % colors.length];
-                
-                // 🔥 核心优化：让前3名的线条更粗、最鲜艳；后面的变细、变淡
                 const isTop3 = index < 3;
                 const lineWidth = isTop3 ? 2.5 : 1.2;
-                const lineOpacity = isTop3 ? 'ff' : '99'; // 后面的线条增加透明度
 
                 currentTrendDatasets.push({
                     label: song,
@@ -696,7 +703,7 @@
                     borderColor: color,
                     backgroundColor: color + '33',
                     borderWidth: lineWidth,    
-                    tension: 0.3,            // 🔥 增加平滑度
+                    tension: 0.3,            
                     pointRadius: 0,      
                     pointHoverRadius: 5, 
                     spanGaps: true
@@ -715,7 +722,6 @@
                 });
             });
 
-            // 渲染涨幅图
             const trendCtx = document.getElementById('trendChart').getContext('2d');
             if (trendChartInstance) trendChartInstance.destroy(); 
             
@@ -739,23 +745,22 @@
                             beginAtZero: true, 
                             title: { display: false }, 
                             grid: { color: '#f5f5f5' },
-                            grace: '10%' // Y轴顶部留点空隙
+                            grace: '10%'
                         },
                         x: { 
                             title: { display: false }, 
                             grid: { display: false },
                             ticks: {
-                                autoSkip: false, // 强制显示所有 24 个数字
-                                maxRotation: 0,  // 🔥 绝对不倾斜
+                                autoSkip: false,
+                                maxRotation: 0,  
                                 minRotation: 0,
-                                font: { size: 10 } // 字体稍微缩小防止挤在一起
+                                font: { size: 10 }
                             }
                         }
                     }
                 }
             });
 
-            // 渲染 Power 图
             const powerCtx = document.getElementById('powerChart').getContext('2d');
             if (powerChartInstance) powerChartInstance.destroy();
 
@@ -778,7 +783,7 @@
                         y: { 
                             title: { display: false }, 
                             grid: { color: '#f5f5f5' },
-                            grace: '10%', // Y轴顶部留点空隙
+                            grace: '10%',
                             ticks: {
                                 callback: function(value) {
                                     if (value >= 1000000) return (value / 1000000).toFixed(1) + 'M';
@@ -791,8 +796,8 @@
                             title: { display: false }, 
                             grid: { display: false },
                             ticks: {
-                                autoSkip: false, // 强制显示所有 24 个数字
-                                maxRotation: 0,  // 🔥 绝对不倾斜
+                                autoSkip: false,
+                                maxRotation: 0,
                                 minRotation: 0,
                                 font: { size: 10 }
                             }
