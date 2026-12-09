@@ -376,7 +376,7 @@
         let currentTrendDatasets = [];
         let currentPowerDatasets = [];
         let currentLabels = [];
-        let currentSongsInfoMap = {}; // 存储歌手和排名
+        let currentSongsInfoMap = {}; 
 
         function formatNumber(num) {
             if (isNaN(num)) return num;
@@ -404,7 +404,6 @@
             return '-';
         }
 
-        // 自定义悬浮窗逻辑
         function externalTooltipHandler(context, wrapperId, tooltipId, isPowerChart) {
             const { chart, tooltip } = context;
             const wrapper = document.getElementById(wrapperId);
@@ -417,7 +416,9 @@
 
             if (tooltip.body) {
                 const index = tooltip.dataPoints[0].dataIndex;
-                const label = currentLabels[index];
+                // 用原始标签（不带:00）作为标题
+                const rawLabel = tooltip.dataPoints[0].label;
+                const title = rawLabel.length === 2 ? `${rawLabel}:00` : rawLabel;
 
                 const datasets = isPowerChart ? currentPowerDatasets : currentTrendDatasets;
                 
@@ -433,10 +434,9 @@
                     };
                 }).filter(d => d.power !== null && d.power !== undefined);
 
-                // 按 Power 指数降序排列
                 listData.sort((a, b) => b.power - a.power);
 
-                let html = `<div class="tooltip-title">${label}</div><ul class="tooltip-list">`;
+                let html = `<div class="tooltip-title">${title}</div><ul class="tooltip-list">`;
                 listData.forEach(d => {
                     const gainStr = d.gain !== null ? (d.gain > 0 ? `+${formatNumber(d.gain)}` : formatNumber(d.gain)) : '0';
                     
@@ -628,27 +628,48 @@
         function renderCharts(selectedDate) {
             const dayData = globalData.filter(r => r['时间'].startsWith(selectedDate));
             
-            // 获取当天最新的 Top10 数据用于排名和歌手信息
             const latestTimeForDay = dayData[0] ? dayData[0]['时间'] : '';
             const latestDataForDay = dayData.filter(r => r['时间'] === latestTimeForDay);
 
             const songs = [...new Set(dayData.map(r => r['歌曲']))];
-            const colors = ['#ff7e5f', '#feb47b', '#ff9a9e', '#fecfef', '#ffb199', '#ff6a88', '#ff99ac', '#fbc2eb', '#ff758c', '#ff7eb3'];
+            
+            // 🔥 方案 A：前三名高亮，其余变灰
+            const top3Colors = ['#ff4d4f', '#ff9f43', '#1890ff']; // 红、橙、蓝
+            const grayColors = ['#bfbfbf', '#a6a6a6', '#8c8c8c', '#d9d9d9', '#c4c4c4', '#999999', '#b3b3b3'];
+            
+            // 根据当天的排名给歌曲分配颜色
+            let songColorMap = {};
+            latestDataForDay.sort((a, b) => parseInt(a['排名']) - parseInt(b['排名']));
+            
+            latestDataForDay.forEach((row, idx) => {
+                if (idx < 3) {
+                    songColorMap[row['歌曲']] = top3Colors[idx];
+                } else {
+                    songColorMap[row['歌曲']] = grayColors[(idx - 3) % grayColors.length];
+                }
+            });
 
             currentTrendDatasets = [];
             currentPowerDatasets = [];
             currentLabels = [];
-            currentSongsInfoMap = {}; // 重置信息映射
+            currentSongsInfoMap = {};
 
-            for (let h = 0; h < 24; h++) {
-                currentLabels.push(`${h.toString().padStart(2, '0')}:00`);
+            // 🔥 动态 X 轴：去掉 00 尾巴，只留数字
+            let maxHour = 0;
+            dayData.forEach(r => {
+                const h = parseInt(r['时间'].split(' ')[1].split(':')[0]);
+                if (h > maxHour) maxHour = h;
+            });
+            if (maxHour === 0 && dayData.length === 0) maxHour = 23; 
+
+            for (let h = 0; h <= maxHour; h++) {
+                currentLabels.push(h.toString().padStart(2, '0')); // 只存入 "00", "01"
             }
 
-            songs.forEach((song, index) => {
+            songs.forEach((song) => {
                 const trendData = [];
                 const powerData = [];
                 
-                // 从当天的榜单中找这首歌的歌手和排名信息
                 const songInfoRow = latestDataForDay.find(r => r['歌曲'] === song) || dayData.find(r => r['歌曲'] === song);
                 if (songInfoRow) {
                     currentSongsInfoMap[song] = {
@@ -657,7 +678,7 @@
                     };
                 }
 
-                for (let h = 0; h < 24; h++) {
+                for (let h = 0; h <= maxHour; h++) {
                     const hourPrefix = `${selectedDate} ${h.toString().padStart(2, '0')}:`;
                     const row = dayData.find(r => r['时间'].startsWith(hourPrefix) && r['歌曲'] === song);
                     
@@ -671,31 +692,31 @@
                     }
                 }
 
-                const color = colors[index % colors.length];
+                const color = songColorMap[song] || '#bfbfbf';
 
-                // 涨幅数据集：线细、圆点小
+                // 涨幅数据集：线细、不显示点
                 currentTrendDatasets.push({
                     label: song,
                     data: trendData,
                     borderColor: color,
                     backgroundColor: color + '33',
                     borderWidth: 1.5,    
-                    tension: 0,          
-                    pointRadius: 2,      
-                    pointHoverRadius: 4, 
+                    tension: 0.1,        
+                    pointRadius: 0,      
+                    pointHoverRadius: 5, 
                     spanGaps: true
                 });
 
-                // Power 数据集：曲线、圆点小
+                // Power 数据集
                 currentPowerDatasets.push({
                     label: song,
                     data: powerData,
                     borderColor: color,
                     backgroundColor: color + '33',
-                    borderWidth: 2,
-                    tension: 0.4,   
-                    pointRadius: 2,      
-                    pointHoverRadius: 4,
+                    borderWidth: 1.5,
+                    tension: 0.3,   
+                    pointRadius: 0,      
+                    pointHoverRadius: 5,
                     spanGaps: true
                 });
             });
@@ -720,7 +741,11 @@
                         }
                     },
                     scales: {
-                        y: { beginAtZero: true, title: { display: false }, grid: { color: '#ffe4e1' } },
+                        y: { 
+                            beginAtZero: true, 
+                            title: { display: false }, 
+                            grid: { color: '#f5f5f5' } 
+                        },
                         x: { 
                             title: { display: false }, 
                             grid: { display: false },
@@ -756,7 +781,7 @@
                     scales: {
                         y: { 
                             title: { display: false }, 
-                            grid: { color: '#ffe4e1' },
+                            grid: { color: '#f5f5f5' }, 
                             ticks: {
                                 callback: function(value) {
                                     if (value >= 1000000) return (value / 1000000).toFixed(1) + 'M';
