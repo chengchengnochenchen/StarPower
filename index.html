@@ -705,8 +705,31 @@
                 const color = colors[index % colors.length];
                 const lineWidth = index < 3 ? 2.5 : 1.2;
 
-                currentTrendDatasets.push({ label: song, data: trendData, borderColor: color, backgroundColor: color + '33', borderWidth: lineWidth, tension: 0.3, pointRadius: 0, pointHoverRadius: 5, spanGaps: true });
-                currentPowerDatasets.push({ label: song, data: powerData, borderColor: color, backgroundColor: color + '33', borderWidth: lineWidth, tension: 0.3, pointRadius: 0, pointHoverRadius: 5, spanGaps: true });
+                // 第二张图表（涨幅对比）：使用纯折线效果，直线连接，显示数据点，空值断开
+                currentTrendDatasets.push({ 
+                    label: song, 
+                    data: trendData, 
+                    borderColor: color, 
+                    backgroundColor: color + '33', 
+                    borderWidth: lineWidth, 
+                    tension: 0,          // 设为 0 让线条变直（折线）
+                    pointRadius: 2,      // 显示数据点，增强折线感
+                    pointHoverRadius: 5, 
+                    spanGaps: false      // 遇到空值断开
+                });
+                
+                // 第一张图表（Power指数）：保持平滑曲线效果
+                currentPowerDatasets.push({ 
+                    label: song, 
+                    data: powerData, 
+                    borderColor: color, 
+                    backgroundColor: color + '33', 
+                    borderWidth: lineWidth, 
+                    tension: 0.3,        // 保持平滑曲线
+                    pointRadius: 0, 
+                    pointHoverRadius: 5, 
+                    spanGaps: true 
+                });
             });
 
             const commonOptions = {
@@ -718,11 +741,11 @@
                 }
             };
 
-            // 第二张图表：涨幅对比 —— 折线图（已经是line类型，保持不变但确保其正确显示）
+            // 第二张图表：涨幅对比 —— 折线图
             const trendCtx = document.getElementById('trendChart').getContext('2d');
             if (trendChartInstance) trendChartInstance.destroy(); 
             trendChartInstance = new Chart(trendCtx, {
-                type: 'line', // 折线图
+                type: 'line',
                 data: { labels: currentLabels, datasets: currentTrendDatasets },
                 options: {
                     ...commonOptions,
@@ -734,7 +757,7 @@
                 }
             });
 
-            // 第一张图表：Power指数对比 —— 折线图
+            // 第一张图表：Power 指数对比 —— 平滑曲线
             const powerCtx = document.getElementById('powerChart').getContext('2d');
             if (powerChartInstance) powerChartInstance.destroy();
             powerChartInstance = new Chart(powerCtx, {
