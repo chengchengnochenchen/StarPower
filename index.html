@@ -85,7 +85,7 @@
         table { 
             width: 100%; 
             border-collapse: collapse; 
-            text-align: left; /* 🔥 表格数据左对齐 */
+            text-align: left; 
             white-space: nowrap; 
             table-layout: fixed; 
         }
@@ -106,7 +106,7 @@
             font-weight: 600;
             letter-spacing: 1px;
             border-bottom: none;
-            text-align: center; /* 表头居中 */
+            text-align: center; 
         }
 
         tbody tr:hover { background-color: #fff9fa; }
@@ -314,7 +314,7 @@
             .container { padding: 10px; border-radius: 12px; }
             h1 { font-size: 20px; margin-top: 10px; }
 
-            table { white-space: normal; text-align: left; /* 手机端依然左对齐 */ }
+            table { white-space: normal; text-align: left; }
             th, td { padding: 8px 4px; font-size: 12px; }
             th { font-size: 11px; letter-spacing: 0; }
             .rank-col { min-width: auto; }
@@ -324,7 +324,6 @@
             th:nth-child(3), td:nth-child(3) { width: 22%; }
             th:nth-child(4), td:nth-child(4) { width: 20%; }
 
-            /* 移动端强制恢复上下两行块级显示 */
             .merged-cell { white-space: normal; }
             .merged-cell .main-val { display: block; font-size: 13px; margin-right: 0; }
             .merged-cell .sub-val { display: block; font-size: 10px; margin-top: 2px; }
@@ -397,8 +396,6 @@
         let currentPowerDatasets = [];
         let currentLabels = [];
         let currentSongsInfoMap = {};
-
-        // 存储当日总涨幅的映射
         let currentDailyGainMap = {};
 
         function formatNumber(num) {
@@ -440,7 +437,7 @@
 
             if (tooltip.body) {
                 const index = tooltip.dataPoints[0].dataIndex;
-                const label = currentLabels[index] + ":00";
+                const label = currentLabels[index] + ":00"; 
 
                 const datasets = isPowerChart ? currentPowerDatasets : currentTrendDatasets;
                 
@@ -449,9 +446,9 @@
                     
                     let displayGain;
                     if (isPowerChart) {
-                        displayGain = currentDailyGainMap[ds.label]; // 当天总涨幅
+                        displayGain = currentDailyGainMap[ds.label]; 
                     } else {
-                        displayGain = currentTrendDatasets.find(t => t.label === ds.label).data[index]; // 单次涨幅
+                        displayGain = currentTrendDatasets.find(t => t.label === ds.label).data[index]; 
                     }
 
                     return {
@@ -704,18 +701,32 @@
                 }
 
                 for (let h = 0; h < 24; h++) {
-                    const hourPrefix = `${selectedDate} ${h.toString().padStart(2, '0')}:`;
-                    const row = dayData.find(r => r['时间'].startsWith(hourPrefix) && r['歌曲'] === song);
-                    
-                    if (row) {
-                        const gain = row['涨幅'];
-                        trendData.push((gain === '—' || gain === 'NEW') ? 0 : parseInt(gain));
-                        powerData.push(parseInt(row['Power指数']));
-                    } else {
-                        trendData.push(null);
-                        powerData.push(null);
-                    }
+                    // 初始化给 null，后面填值
+                    trendData.push(null);
+                    powerData.push(null);
                 }
+
+                // 遍历当天的数据
+                dayData.forEach(row => {
+                    if (row['歌曲'] !== song) return;
+                    
+                    const timeStr = row['时间']; // 如 "2026-12-09 12:58"
+                    let hour = parseInt(timeStr.split(' ')[1].split(':')[0]);
+                    const minute = parseInt(timeStr.split(' ')[1].split(':')[1]);
+
+                    // 🔥 核心逻辑：分钟数 >= 30，算作下一个整点
+                    if (minute >= 30) {
+                        hour += 1;
+                    }
+                    
+                    // 如果过了24点，循环到0点，这里为了让图表不越界，如果 h=24，就填到索引23
+                    let chartIndex = hour;
+                    if (hour === 24) chartIndex = 23;
+
+                    const gain = row['涨幅'];
+                    trendData[chartIndex] = (gain === '—' || gain === 'NEW') ? 0 : parseInt(gain);
+                    powerData[chartIndex] = parseInt(row['Power指数']);
+                });
 
                 const color = colors[index % colors.length];
                 const isTop3 = index < 3;
