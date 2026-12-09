@@ -305,17 +305,19 @@
             .rank-col { min-width: auto; }
 
             th:nth-child(1), td:nth-child(1) { width: 22%; }
-            th:nth-child(2), td:nth-child(2) { width: 36%; }
+            th:nth-child(2), td:nth-child(2) { width: 34%; } /* 稍微缩小歌曲列宽 */
             th:nth-child(3), td:nth-child(3) { width: 22%; }
-            th:nth-child(4), td:nth-child(4) { width: 20%; }
+            th:nth-child(4), td:nth-child(4) { width: 22%; } /* 稍微放宽涨幅列宽 */
 
             /* 移动端覆盖 Flex 布局，改为块级显示 */
             .data-row-flex { display: block; text-align: left; }
             .val-power { display: block; margin-right: 0; text-align: right; font-size: 13px; }
             .val-diff { display: block; text-align: right; font-size: 10px; width: auto; margin-top: 2px; }
-            .val-hour { display: inline-block; width: auto; text-align: right; font-size: 13px; }
-            .val-divider { display: none; }
-            .val-day { display: inline-block; width: auto; text-align: right; font-size: 13px; }
+            
+            /* 核心修改：让涨幅变成上下两行 */
+            .val-hour { display: block; width: auto; text-align: right; font-size: 13px; line-height: 1.2; }
+            .val-divider { display: none; } /* 手机端隐藏斜杠 */
+            .val-day { display: block; width: auto; text-align: right; font-size: 13px; line-height: 1.2; margin-top: 3px; }
             
             .song-artist-cell { white-space: normal; }
             .song-artist-cell .song-title { display: block; font-size: 13px; line-height: 1.2; margin-right: 0; }
@@ -592,7 +594,7 @@
                 const tr = document.createElement('tr');
                 if (isMuZhicheng) tr.className = 'highlight-row';
 
-                // 🔥 新的排版格式：使用 flex 块保证完美右对齐
+                // 修改点：将 hourlyGain 和 dailyGain 用 span 包裹并加上 specific classes，供手机端换行使用
                 tr.innerHTML = `
                     <td class="rank-col">${formatRankWithChange(rank, row['排名变化'])}</td>
                     <td class="song-artist-cell" title="${song} - ${artist}">
