@@ -118,84 +118,217 @@
         tbody tr.highlight-row:hover { background-color: #ffd1dc !important; }
         tbody tr.highlight-row td { font-weight: bold; }
 
-        .merged-cell { line-height: 1.4; white-space: nowrap; }
-        .merged-cell .main-val { font-weight: bold; font-size: 15px; color: var(--text-main); display: inline; margin-right: 6px; }
-        .merged-cell .sub-val { font-size: 13px; color: var(--text-muted); font-weight: normal; display: inline; }
-        tbody tr.highlight-row .merged-cell .main-val { color: #d1115a; }
-        tbody tr.highlight-row .merged-cell .sub-val { color: #d1115a; opacity: 0.8; }
-
-        .song-artist-cell { line-height: 1.4; white-space: nowrap; }
+        /* ===== 电脑端：精确数字对齐 ===== */
+        .song-artist-cell { line-height: 1.4; }
         .song-artist-cell .song-title { font-weight: bold; font-size: 15px; color: var(--text-main); display: inline; margin-right: 6px; }
         .song-artist-cell .artist-name { font-size: 13px; color: var(--text-muted); display: inline; }
         tbody tr.highlight-row .song-artist-cell .song-title,
         tbody tr.highlight-row .song-artist-cell .artist-name { color: #d1115a; }
+
+        /* 使用 Flex 布局保证右侧列完美右对齐 */
+        .data-row-flex {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            white-space: nowrap;
+        }
+
+        .val-power { font-weight: bold; font-size: 15px; color: var(--text-main); text-align: right; margin-right: 10px; }
+        .val-diff { font-size: 13px; color: var(--text-muted); text-align: right; width: 80px; }
+        
+        tbody tr.highlight-row .val-power,
+        tbody tr.highlight-row .val-diff { color: #d1115a; }
+
+        .val-hour { font-weight: bold; font-size: 15px; color: var(--primary-orange); text-align: right; width: 80px; }
+        .val-divider { color: #ccc; margin: 0 8px; font-weight: normal; }
+        .val-day { font-weight: bold; font-size: 15px; color: var(--highlight-pink); text-align: right; width: 80px; }
+        .text-new { color: var(--text-muted); font-size: 13px; font-weight: normal; }
 
         .up { color: var(--up-color); font-weight: bold; }
         .down { color: var(--down-color); font-weight: bold; }
         .new { color: var(--highlight-pink); font-weight: bold; }
         
         .rank-col { min-width: 80px; }
-        .gain-divider { color: #ccc; margin: 0 4px; font-weight: normal; }
 
-        .chart-controls { display: flex; justify-content: center; align-items: center; margin-bottom: 20px; gap: 12px; }
-        .chart-controls label { font-weight: bold; color: var(--primary-orange); font-size: 16px; }
+        .chart-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 12px;
+        }
+
+        .chart-controls label {
+            font-weight: bold;
+            color: var(--primary-orange);
+            font-size: 16px;
+        }
 
         input[type="date"] {
-            padding: 8px 12px; border: 2px solid #ff9a9e; border-radius: 8px; font-size: 16px;
-            font-family: inherit; color: var(--primary-orange); font-weight: bold; outline: none;
-            background-color: transparent; cursor: pointer; transition: all 0.3s ease;
+            padding: 8px 12px;
+            border: 2px solid #ff9a9e;
+            border-radius: 8px;
+            font-size: 16px;
+            font-family: inherit;
+            color: var(--primary-orange);
+            font-weight: bold;
+            outline: none;
+            background-color: transparent;
+            cursor: pointer;
+            transition: all 0.3s ease;
         }
-        input[type="date"]:hover { border-color: var(--primary-orange); box-shadow: 0 4px 12px rgba(255, 126, 95, 0.25); transform: translateY(-1px); background-color: rgba(255, 255, 255, 0.5); }
-        input[type="date"]:focus { border-color: var(--primary-orange); box-shadow: 0 0 10px rgba(255, 126, 95, 0.4); background-color: transparent; }
-        input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.6; transition: opacity 0.2s; filter: invert(55%) sepia(60%) saturate(2000%) hue-rotate(330deg) brightness(100%) contrast(100%); }
 
-        .chart-wrapper { width: 100%; height: 450px; padding: 15px; background: #fff; border-radius: 12px; border: 1px solid #ffe4e1; position: relative; }
-        h2 { text-align: center; margin-top: 40px; color: var(--primary-orange); font-size: 22px; }
+        input[type="date"]:hover {
+            border-color: var(--primary-orange);
+            box-shadow: 0 4px 12px rgba(255, 126, 95, 0.25);
+            transform: translateY(-1px);
+            background-color: rgba(255, 255, 255, 0.5);
+        }
+
+        input[type="date"]:focus {
+            border-color: var(--primary-orange);
+            box-shadow: 0 0 10px rgba(255, 126, 95, 0.4);
+            background-color: transparent;
+        }
+
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            cursor: pointer;
+            opacity: 0.6;
+            transition: opacity 0.2s;
+            filter: invert(55%) sepia(60%) saturate(2000%) hue-rotate(330deg) brightness(100%) contrast(100%);
+        }
+
+        .chart-wrapper { 
+            width: 100%; 
+            height: 450px; 
+            padding: 15px;
+            background: #fff;
+            border-radius: 12px;
+            border: 1px solid #ffe4e1;
+            position: relative;
+        }
+        
+        h2 {
+            text-align: center; 
+            margin-top: 40px; 
+            color: var(--primary-orange);
+            font-size: 22px;
+        }
 
         /* ===== 外部自定义悬浮窗样式 ===== */
         .custom-tooltip {
-            background: rgba(255, 255, 255, 0.95); border: 1px solid #ffe4e1; border-radius: 8px;
-            padding: 10px; box-shadow: 0 4px 15px rgba(255, 126, 95, 0.2);
-            pointer-events: none; opacity: 0; min-width: 300px; font-family: inherit;
-            position: absolute; z-index: 100; top: 0; left: 0;
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid #ffe4e1;
+            border-radius: 8px;
+            padding: 10px;
+            box-shadow: 0 4px 15px rgba(255, 126, 95, 0.2);
+            pointer-events: none;
+            opacity: 0;
+            min-width: 300px;
+            font-family: inherit;
+            position: absolute;
+            z-index: 100;
+            top: 0;
+            left: 0;
         }
-        .custom-tooltip .tooltip-title { font-weight: bold; color: var(--primary-orange); margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #ffe4e1; text-align: center; font-size: 14px; }
-        .custom-tooltip .tooltip-list { list-style: none; padding: 0; margin: 0; }
-        .custom-tooltip .tooltip-list li { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; font-size: 12px; }
+        .custom-tooltip .tooltip-title {
+            font-weight: bold;
+            color: var(--primary-orange);
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #ffe4e1;
+            text-align: center;
+            font-size: 14px;
+        }
+        .custom-tooltip .tooltip-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .custom-tooltip .tooltip-list li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+            font-size: 12px;
+        }
         .custom-tooltip .tooltip-list li:last-child { margin-bottom: 0; }
-        .custom-tooltip .rank-badge { color: var(--primary-orange); font-weight: bold; min-width: 28px; text-align: left; }
-        .custom-tooltip .color-box { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-right: 4px; flex-shrink: 0; }
-        .custom-tooltip .song-info { flex-grow: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: baseline; }
-        .custom-tooltip .song-name { font-weight: bold; color: var(--text-main); }
-        .custom-tooltip .song-artist { color: var(--text-muted); font-size: 11px; margin-left: 4px; }
-        .custom-tooltip .values { text-align: right; white-space: nowrap; margin-left: 8px; }
+        
+        .custom-tooltip .rank-badge {
+            color: var(--primary-orange);
+            font-weight: bold;
+            min-width: 28px;
+            text-align: left;
+        }
+        .custom-tooltip .color-box {
+            width: 8px;
+            height: 8px;
+            border-radius: 2px;
+            display: inline-block;
+            margin-right: 4px;
+            flex-shrink: 0;
+        }
+        .custom-tooltip .song-info {
+            flex-grow: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            display: flex;
+            align-items: baseline;
+        }
+        .custom-tooltip .song-name {
+            font-weight: bold;
+            color: var(--text-main);
+        }
+        .custom-tooltip .song-artist {
+            color: var(--text-muted);
+            font-size: 11px;
+            margin-left: 4px;
+        }
+        .custom-tooltip .values {
+            text-align: right;
+            white-space: nowrap;
+            margin-left: 8px;
+        }
         .custom-tooltip .val-power { color: var(--text-main); font-weight: bold; }
         .custom-tooltip .val-gain { color: var(--up-color); margin-left: 4px; }
 
+        /* ================= 移动端专属：恢复上下两行排版 ================= */
         @media (max-width: 768px) {
             body { padding: 10px; }
             .container { padding: 10px; border-radius: 12px; }
             h1 { font-size: 20px; margin-top: 10px; }
+
             table { white-space: normal; text-align: left; }
             th, td { padding: 8px 4px; font-size: 12px; }
             th { font-size: 11px; letter-spacing: 0; }
             .rank-col { min-width: auto; }
+
             th:nth-child(1), td:nth-child(1) { width: 22%; }
             th:nth-child(2), td:nth-child(2) { width: 36%; }
             th:nth-child(3), td:nth-child(3) { width: 22%; }
             th:nth-child(4), td:nth-child(4) { width: 20%; }
-            .merged-cell { white-space: normal; }
-            .merged-cell .main-val { display: block; font-size: 13px; margin-right: 0; }
-            .merged-cell .sub-val { display: block; font-size: 10px; margin-top: 2px; }
+
+            /* 移动端覆盖 Flex 布局，改为块级显示 */
+            .data-row-flex { display: block; text-align: left; }
+            .val-power { display: block; margin-right: 0; text-align: right; font-size: 13px; }
+            .val-diff { display: block; text-align: right; font-size: 10px; width: auto; margin-top: 2px; }
+            .val-hour { display: inline-block; width: auto; text-align: right; font-size: 13px; }
+            .val-divider { display: none; }
+            .val-day { display: inline-block; width: auto; text-align: right; font-size: 13px; }
+            
             .song-artist-cell { white-space: normal; }
             .song-artist-cell .song-title { display: block; font-size: 13px; line-height: 1.2; margin-right: 0; }
             .song-artist-cell .artist-name { display: block; font-size: 10px; margin-top: 2px; }
-            .gain-divider { display: none; } 
-            .gain-divider::before { content: ""; } 
+
             .chart-controls { flex-direction: column; gap: 8px; }
             .chart-wrapper { height: 350px; padding: 5px; }
             h2 { font-size: 18px; margin-top: 30px; }
-            .custom-tooltip { min-width: 260px; max-width: 90vw; }
+            
+            .custom-tooltip {
+                min-width: 260px;
+                max-width: 90vw;
+            }
         }
     </style>
 </head>
@@ -210,11 +343,13 @@
                     <tr>
                         <th class="rank-col">排名(变化)</th>
                         <th>歌曲(歌手)</th>
-                        <th>指数(票差)</th>
-                        <th>涨幅(小时/日)</th> 
+                        <th style="text-align: right;">指数(票差)</th>
+                        <th style="text-align: right;">涨幅(小时/日)</th> 
                     </tr>
                 </thead>
-                <tbody id="table-body"></tbody>
+                <tbody id="table-body">
+                    <!-- 数据将通过 JS 填充 -->
+                </tbody>
             </table>
         </div>
 
@@ -263,15 +398,7 @@
             return `<b>${rank}</b>`;
         }
 
-        function formatGains(hourly, daily) {
-            let hStr = (hourly === 'NEW' || hourly === '-') ? hourly : `<span style="color: var(--primary-orange); font-weight: bold;">${hourly}</span>`;
-            let dStr = (daily === 'NEW' || daily === '-') ? daily : `<span style="color: var(--highlight-pink); font-weight: bold;">${daily}</span>`;
-            if (hStr && dStr && hStr !== '-') return `${hStr} <span class="gain-divider">/</span> ${dStr}`; 
-            if (hStr && hStr !== '-') return hStr;
-            if (dStr && dStr !== '-') return dStr;
-            return '-';
-        }
-
+        // 自定义悬浮窗逻辑
         function externalTooltipHandler(context, wrapperId, tooltipId, isPowerChart) {
             const { chart, tooltip } = context;
             const wrapper = document.getElementById(wrapperId);
@@ -325,24 +452,20 @@
             tooltipEl.style.transform = `translate(${left}px, ${tooltip.caretY}px) translateY(-50%)`;
         }
 
-        // 🔥 加速核心：带重试和超时的 Fetch
         async function fetchWithRetry(url, retries = 2) {
             for (let i = 0; i < retries; i++) {
                 const controller = new AbortController();
-                const timeoutId = setTimeout(() => controller.abort(), 6000); // 6秒超时
+                const timeoutId = setTimeout(() => controller.abort(), 6000);
                 try {
                     const response = await fetch(url, { signal: controller.signal });
                     clearTimeout(timeoutId);
                     if (response.ok) return await response.text();
-                } catch (e) {
-                    console.warn(`请求失败，正在重试 (${i+1}/${retries})...`, e);
-                }
+                } catch (e) {}
             }
             throw new Error("网络请求多次失败");
         }
 
         async function loadData() {
-            // 🔥 1. 尝试读取浏览器 Local Storage 中的缓存，实现秒开
             const cachedData = localStorage.getItem('starPowerCache');
             if (cachedData) {
                 try {
@@ -356,7 +479,6 @@
                 } catch(e) {}
             }
 
-            // 🔥 2. 后台静默拉取最新数据
             try {
                 const response = await fetchWithRetry(CSV_FILE + '?t=' + new Date().getTime());
                 
@@ -375,8 +497,6 @@
                         const limitStr = limitDate.toISOString().split('T')[0];
 
                         globalData = rawData.filter(row => row['时间'].split(' ')[0] >= limitStr);
-                        
-                        // 存入缓存
                         localStorage.setItem('starPowerCache', JSON.stringify(globalData));
 
                         renderTable();
@@ -387,21 +507,18 @@
                             renderCharts(latestDateStr);
                             isChartInitialized = true;
                         } else {
-                            // 如果已经初始化，且当前选中的是最新日期，则刷新图表
                             const currentVal = document.getElementById('date-picker').value;
                             if (currentVal === latestDateStr) renderCharts(currentVal);
                         }
                     }
                 });
             } catch (error) {
-                console.error(error);
                 if (!cachedData) {
                     document.getElementById('status').innerText = "网络加载失败，且无本地缓存。";
                 }
             }
         }
 
-        // 🔥 算法提速：合并循环
         function renderTable() {
             if (globalData.length === 0) return;
 
@@ -414,7 +531,6 @@
             const currentHourPrefix = latestTimeStr.split(':')[0]; 
             const todayStr = latestTimeStr.split(' ')[0];
             
-            // 提取今天第一条数据
             let todayFirstData = null;
             for (let i = globalData.length - 1; i >= 0; i--) {
                 if (globalData[i]['时间'].startsWith(todayStr)) {
@@ -423,11 +539,9 @@
                 }
             }
 
-            // 构建哈希表，将查找时间从 O(N) 降到 O(1)
             const recordMap = new Map();
             globalData.forEach(r => {
-                const key = r['时间'] + '_' + r['歌曲'];
-                recordMap.set(key, r);
+                recordMap.set(r['时间'] + '_' + r['歌曲'], r);
             });
 
             const tableBody = document.getElementById('table-body');
@@ -446,7 +560,7 @@
                 }
 
                 let hourlyGain = '-';
-                const oldestInHour = globalData.find(r => r['时间'].startsWith(currentHourPrefix) && r['歌曲'] === song && r !== row); // 简化的快速查找
+                const oldestInHour = globalData.find(r => r['时间'].startsWith(currentHourPrefix) && r['歌曲'] === song && r !== row);
                 if (oldestInHour) {
                     const diff = power - parseInt(oldestInHour['Power指数']);
                     hourlyGain = diff > 0 ? `+${formatNumber(diff)}` : formatNumber(diff);
@@ -478,17 +592,26 @@
                 const tr = document.createElement('tr');
                 if (isMuZhicheng) tr.className = 'highlight-row';
 
+                // 🔥 新的排版格式：使用 flex 块保证完美右对齐
                 tr.innerHTML = `
                     <td class="rank-col">${formatRankWithChange(rank, row['排名变化'])}</td>
                     <td class="song-artist-cell" title="${song} - ${artist}">
                         <div class="song-title">${song}</div>
                         <div class="artist-name">${artist}</div>
                     </td>
-                    <td class="merged-cell">
-                        <div class="main-val">${formatNumber(power)}</div>
-                        <div class="sub-val">${rankDiff !== '-' ? rankDiff : '-'}</div>
+                    <td>
+                        <div class="data-row-flex">
+                            <div class="val-power">${formatNumber(power)}</div>
+                            <div class="val-diff">${rankDiff !== '-' ? rankDiff : '-'}</div>
+                        </div>
                     </td>
-                    <td>${formatGains(hourlyGain, dailyGain)}</td>
+                    <td>
+                        <div class="data-row-flex">
+                            <div class="val-hour ${hourlyGain === 'NEW' || hourlyGain === '-' ? 'text-new' : ''}">${hourlyGain}</div>
+                            <div class="val-divider">/</div>
+                            <div class="val-day ${dailyGain === 'NEW' || dailyGain === '-' ? 'text-new' : ''}">${dailyGain}</div>
+                        </div>
+                    </td>
                 `;
                 tableBody.appendChild(tr);
             }
@@ -507,7 +630,6 @@
             }
         }
 
-        // 🔥 图表渲染优化
         function renderCharts(selectedDate) {
             const dayData = globalData.filter(r => r['时间'].startsWith(selectedDate));
             
@@ -531,7 +653,6 @@
 
             for (let h = 0; h <= 24; h++) currentLabels.push(h.toString()); 
 
-            // 哈希映射加速匹配
             const dayRecordMap = new Map();
             dayData.forEach(r => {
                 let hour = parseInt(r['时间'].split(' ')[1].split(':')[0]);
@@ -577,7 +698,6 @@
                     if (row) {
                         const gain = row['涨幅'];
                         trendData[h] = (gain === '—' || gain === 'NEW') ? 0 : parseInt(gain);
-                        if (h === 24) trendData[h] = 0;
                         powerData[h] = parseInt(row['Power指数']);
                     }
                 }
