@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Star Power 数据监控</title>
+    <title>Star Power 数据监控 - 折线图版</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
     <style>
@@ -364,7 +364,7 @@
             <div id="power-tooltip" class="custom-tooltip"></div>
         </div>
 
-        <h2>TOP10 涨幅对比</h2>
+        <h2>TOP10 涨幅对比（折线图）</h2>
         <div class="chart-wrapper" id="trend-wrapper">
             <canvas id="trendChart"></canvas>
             <div id="trend-tooltip" class="custom-tooltip"></div>
@@ -718,10 +718,11 @@
                 }
             };
 
+            // 第二张图表：涨幅对比 —— 折线图（已经是line类型，保持不变但确保其正确显示）
             const trendCtx = document.getElementById('trendChart').getContext('2d');
             if (trendChartInstance) trendChartInstance.destroy(); 
             trendChartInstance = new Chart(trendCtx, {
-                type: 'line',
+                type: 'line', // 折线图
                 data: { labels: currentLabels, datasets: currentTrendDatasets },
                 options: {
                     ...commonOptions,
@@ -733,6 +734,7 @@
                 }
             });
 
+            // 第一张图表：Power指数对比 —— 折线图
             const powerCtx = document.getElementById('powerChart').getContext('2d');
             if (powerChartInstance) powerChartInstance.destroy();
             powerChartInstance = new Chart(powerCtx, {
