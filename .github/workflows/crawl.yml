@@ -22,15 +22,29 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      # 缓存 Playwright 浏览器，加速运行
+      # 读取 Playwright 的精确版本号，用于构造可靠的缓存 key
+      - name: Get Playwright version
+        id: playwright-version
+        run: |
+          PW_VERSION=$(python -c "import playwright; print(playwright.__version__)" 2>/dev/null || true)
+          if [ -z "$PW_VERSION" ]; then
+            PW_VERSION=$(python -m playwright --version 2>/dev/null | awk '{print $2}' | head -n1 || true)
+          fi
+          if [ -z "$PW_VERSION" ]; then
+            echo "ERROR: 无法获取 Playwright 版本号" >&2
+            exit 1
+          fi
+          echo "version=$PW_VERSION" >> "$GITHUB_OUTPUT"
+
+      # 缓存 Playwright 浏览器：key 中包含浏览器版本，版本变化时自动失效
       - name: Cache Playwright browsers
         uses: actions/cache@v4
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('**/requirements.txt') }}
+          key: ${{ runner.os }}-playwright-${{ steps.playwright-version.outputs.version }}-chromium
           restore-keys: |
-            ${{ runner.os }}-playwright-
+            ${{ runner.os }}-playwright-${{ steps.playwright-version.outputs.version }}-
 
       - name: Install Playwright browsers
         if: steps.playwright-cache.outputs.cache-hit != 'true'
@@ -46,22 +60,21 @@ jobs:
       - name: Run crawler
         run: python scrape.py
 
-      # 🔥 核心修复：加入了 git pull --rebase 防止冲突
       - name: Commit and push if changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          
+
           if ls *.csv 1> /dev/null 2>&1; then
               git add *.csv
               if [ -f debug_error.png ]; then git add debug_error.png; fi
-              
+
               # 检查是否有变化，如果有才提交
               git diff --cached --quiet || git commit -m "chore: automated star power update"
-              
-              # 🔥 核心修复：先拉取最新的代码，利用 rebase 避免多余的 merge 记录
+
+              # 先拉取最新的代码，利用 rebase 避免多余的 merge 记录
               git pull --rebase origin main
-              
+
               # 再推送到远端
               git push
           else
