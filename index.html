@@ -125,7 +125,6 @@
         tbody tr.highlight-row .song-artist-cell .song-title,
         tbody tr.highlight-row .song-artist-cell .artist-name { color: #d1115a; }
 
-        /* 使用 Flex 布局保证右侧列完美右对齐 */
         .data-row-flex {
             display: flex;
             justify-content: flex-end;
@@ -230,6 +229,8 @@
             z-index: 100;
             top: 0;
             left: 0;
+            /* 添加过渡效果使移动更平滑 */
+            transition: transform 0.1s ease-out, opacity 0.2s ease;
         }
         .custom-tooltip .tooltip-title {
             font-weight: bold;
@@ -305,18 +306,16 @@
             .rank-col { min-width: auto; }
 
             th:nth-child(1), td:nth-child(1) { width: 22%; }
-            th:nth-child(2), td:nth-child(2) { width: 34%; } /* 稍微缩小歌曲列宽 */
+            th:nth-child(2), td:nth-child(2) { width: 34%; }
             th:nth-child(3), td:nth-child(3) { width: 22%; }
-            th:nth-child(4), td:nth-child(4) { width: 22%; } /* 稍微放宽涨幅列宽 */
+            th:nth-child(4), td:nth-child(4) { width: 22%; }
 
-            /* 移动端覆盖 Flex 布局，改为块级显示 */
             .data-row-flex { display: block; text-align: left; }
             .val-power { display: block; margin-right: 0; text-align: right; font-size: 13px; }
             .val-diff { display: block; text-align: right; font-size: 10px; width: auto; margin-top: 2px; }
             
-            /* 核心修改：让涨幅变成上下两行 */
             .val-hour { display: block; width: auto; text-align: right; font-size: 13px; line-height: 1.2; }
-            .val-divider { display: none; } /* 手机端隐藏斜杠 */
+            .val-divider { display: none; }
             .val-day { display: block; width: auto; text-align: right; font-size: 13px; line-height: 1.2; margin-top: 3px; }
             
             .song-artist-cell { white-space: normal; }
@@ -327,9 +326,13 @@
             .chart-wrapper { height: 350px; padding: 5px; }
             h2 { font-size: 18px; margin-top: 30px; }
             
+            /* 🔥 移动端悬浮窗：固定宽度 + 自动定位居中 */
             .custom-tooltip {
                 min-width: 260px;
-                max-width: 90vw;
+                max-width: 85vw;
+                left: 50% !important; /* 强制居中 */
+                top: 10px !important; /* 靠上 */
+                transform: translateX(-50%) !important; /* 抵消居中偏移 */
             }
         }
     </style>
@@ -400,7 +403,6 @@
             return `<b>${rank}</b>`;
         }
 
-        // 自定义悬浮窗逻辑
         function externalTooltipHandler(context, wrapperId, tooltipId, isPowerChart) {
             const { chart, tooltip } = context;
             const wrapper = document.getElementById(wrapperId);
@@ -447,11 +449,15 @@
             }
 
             tooltipEl.style.opacity = 1;
-            const canvasRect = chart.canvas.getBoundingClientRect();
-            const wrapperRect = wrapper.getBoundingClientRect();
-            let left = tooltip.caretX + 15;
-            if (left + tooltipEl.offsetWidth > wrapper.clientWidth) left = tooltip.caretX - tooltipEl.offsetWidth - 15;
-            tooltipEl.style.transform = `translate(${left}px, ${tooltip.caretY}px) translateY(-50%)`;
+            
+            // 仅在非移动端（电脑端）使用绝对定位跟随鼠标
+            if (window.innerWidth > 768) {
+                const canvasRect = chart.canvas.getBoundingClientRect();
+                const wrapperRect = wrapper.getBoundingClientRect();
+                let left = tooltip.caretX + 15;
+                if (left + tooltipEl.offsetWidth > wrapper.clientWidth) left = tooltip.caretX - tooltipEl.offsetWidth - 15;
+                tooltipEl.style.transform = `translate(${left}px, ${tooltip.caretY}px) translateY(-50%)`;
+            }
         }
 
         async function fetchWithRetry(url, retries = 2) {
@@ -468,12 +474,14 @@
         }
 
         async function loadData() {
+            // 🔥 1. 优先读取缓存，实现网页秒开
             const cachedData = localStorage.getItem('starPowerCache');
             if (cachedData) {
                 try {
                     globalData = JSON.parse(cachedData);
                     renderTable();
                     if (!isChartInitialized) {
+                        // 打开时自动选中最新的日期
                         document.getElementById('date-picker').value = globalData[0]['时间'].split(' ')[0];
                         renderCharts(document.getElementById('date-picker').value);
                         isChartInitialized = true;
@@ -481,6 +489,7 @@
                 } catch(e) {}
             }
 
+            // 🔥 2. 后台拉取最新数据
             try {
                 const response = await fetchWithRetry(CSV_FILE + '?t=' + new Date().getTime());
                 
@@ -505,6 +514,7 @@
                         initDatePicker();
                         
                         if (!isChartInitialized) {
+                            // 如果还没初始化，依然默认选中最新日期
                             document.getElementById('date-picker').value = latestDateStr;
                             renderCharts(latestDateStr);
                             isChartInitialized = true;
@@ -594,7 +604,6 @@
                 const tr = document.createElement('tr');
                 if (isMuZhicheng) tr.className = 'highlight-row';
 
-                // 修改点：将 hourlyGain 和 dailyGain 用 span 包裹并加上 specific classes，供手机端换行使用
                 tr.innerHTML = `
                     <td class="rank-col">${formatRankWithChange(rank, row['排名变化'])}</td>
                     <td class="song-artist-cell" title="${song} - ${artist}">
@@ -707,27 +716,25 @@
                 const color = colors[index % colors.length];
                 const lineWidth = index < 3 ? 2.5 : 1.2;
 
-                // 第二张图表（涨幅对比）：使用纯折线效果，直线连接，默认不显示数据点，空值断开
                 currentTrendDatasets.push({ 
                     label: song, 
                     data: trendData, 
                     borderColor: color, 
                     backgroundColor: color + '33', 
                     borderWidth: lineWidth, 
-                    tension: 0,          // 设为 0 让线条变直（折线）
-                    pointRadius: 0,      // 隐藏数据点
-                    pointHoverRadius: 5, // 鼠标移上去显示点
-                    spanGaps: false      // 遇到空值断开
+                    tension: 0,          
+                    pointRadius: 0,      
+                    pointHoverRadius: 5, 
+                    spanGaps: false      
                 });
                 
-                // 第一张图表（Power指数）：保持平滑曲线效果
                 currentPowerDatasets.push({ 
                     label: song, 
                     data: powerData, 
                     borderColor: color, 
                     backgroundColor: color + '33', 
                     borderWidth: lineWidth, 
-                    tension: 0.3,        // 保持平滑曲线
+                    tension: 0.3,        
                     pointRadius: 0, 
                     pointHoverRadius: 5, 
                     spanGaps: true 
@@ -743,7 +750,6 @@
                 }
             };
 
-            // 第二张图表：涨幅对比 —— 折线图
             const trendCtx = document.getElementById('trendChart').getContext('2d');
             if (trendChartInstance) trendChartInstance.destroy(); 
             trendChartInstance = new Chart(trendCtx, {
@@ -759,7 +765,6 @@
                 }
             });
 
-            // 第一张图表：Power 指数对比 —— 平滑曲线
             const powerCtx = document.getElementById('powerChart').getContext('2d');
             if (powerChartInstance) powerChartInstance.destroy();
             powerChartInstance = new Chart(powerCtx, {
