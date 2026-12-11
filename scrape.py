@@ -2,21 +2,19 @@
 # -*- coding: utf-8 -*-
 import csv
 import os
+import re
 import time
-import json
 from datetime import datetime, timezone, timedelta
 from playwright.sync_api import sync_playwright
 
-# 最新的活动页链接
+# 确保这个链接是最新的
 URL = "https://i2.y.qq.com/n3/ocs/template/monthly_star/1Hu2t1/index.html?k=8338bd4d-8114-4248-849e-07ffb3cc6a2b_Yl3yl.Z1twxmk_page&ADTAG=nr_dfb_starpower&searchid=11658094526657496386,&hosteuin=oK6kowEAoK4z7K-5NKvPoeSk7n**"
 CSV_FILE = "star_power_top10.csv"
 HEADERS = ["时间", "排名", "排名变化", "歌曲", "歌手", "Power指数", "涨幅"]
 BEIJING_TZ = timezone(timedelta(hours=8))
 
-def fetch_data_from_api():
-    """
-    使用 Playwright 拦截真实请求，直接拿到纯净的 JSON 数据。
-    """
+
+def fetch_rendered_text():
     max_retries = 3
     for attempt in range(1, max_retries + 1):
         print(f"尝试加载页面 (第 {attempt}/{max_retries} 次)...")
@@ -26,103 +24,78 @@ def fetch_data_from_api():
                 user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
                 viewport={"width": 1280, "height": 800}
             )
-            # 拦截图片等无用资源
-            context.route("**/*", lambda route: route.abort() if route.request.resource_type in ["image", "media", "font"] else route.continue_())
+            # 拦截图片视频等资源加速
+            context.route("**/*", lambda route: route.abort() if route.request.resource_type in ["image", "media",
+                                                                                                 "font"] else route.continue_())
 
             page = context.new_page()
             try:
-                # 核心：监听包含 GetRankList 的响应
-                with page.expect_response(lambda response: "GetRankList" in response.url and response.status == 200, timeout=20000) as response_info:
-                    page.goto(URL, wait_until="domcontentloaded", timeout=30000)
-                
-                response = response_info.value
-                rank_json = response.json()
+                # 🔥 优化1：等待 networkidle（网络空闲），超时增加到 60 秒
+                page.goto(URL, wait_until="networkidle", timeout=60000)
 
-                if rank_json.get("code") == 0 and "req_0" in rank_json:
-                    rank_list = rank_json["req_0"]["data"]["rankList"][:10] # 只要前10名
-                    print("✅ 成功拦截榜单数据 (GetRankList)！")
-                    
-                    # 提取前10名的 songID
-                    song_ids = [item["songID"] for item in rank_list]
-                    
-                    # 接下来，主动请求一次 GetTrackInfo 获取歌曲名和歌手
-                    print("⏳ 正在获取歌曲详情...")
-                    track_info_map = get_track_info(page, song_ids)
-                    
-                    # 把歌曲名和歌手合并到 rank_list 中
-                    for item in rank_list:
-                        sid = item["songID"]
-                        if sid in track_info_map:
-                            item["song"] = track_info_map[sid]["song"]
-                            item["artist"] = track_info_map[sid]["artist"]
-                        else:
-                            item["song"] = f"未知歌曲_{sid}"
-                            item["artist"] = "未知歌手"
+                # 等待数据加载出来
+                page.wait_for_timeout(3000)
+                text = page.inner_text("body")
 
+                if "Power指数" in text or "梓渝" in text:
+                    print("✅ 页面加载成功，数据已获取。")
                     browser.close()
-                    return rank_list
+                    return text
                 else:
-                    print("⚠️ 拦截到了榜单接口，但数据结构不符。")
-
+                    print("⚠️ 页面加载了，但未找到数据。可能数据还没渲染出来。")
+                    page.wait_for_timeout(3000)
+                    text = page.inner_text("body")
+                    if "Power指数" in text:
+                        browser.close()
+                        return text
             except Exception as e:
-                print(f"❌ 第 {attempt} 次失败: {e}")
-            
-            browser.close()
-            time.sleep(3)
-    return []
+                print(f"❌ 第 {attempt} 次请求失败: {e}")
 
-def get_track_info(page, song_ids):
-    """
-    利用浏览器环境，主动发起请求获取歌曲详情。
-    """
-    # 构造请求体，QQ音乐的 GET 接口通常将这些参数放在 url 或者 body 里
-    # 这里我们利用浏览器的 fetch 来发起请求，这样会自动带上签名验证。
-    # 因为签名逻辑太复杂，直接在页面里用原生的 fetch 是最稳妥的
-    js_code = f"""
-    async () => {{
-        const songIds = {json.dumps(song_ids)};
-        const reqData = {{
-            "req_0": {{
-                "module": "music.trackInfo.UniformRuleCtrl",
-                "method": "CgiGetTrackInfo",
-                "param": {{
-                    "ids": songIds.map(id => parseInt(id) || id), // 部分接口可能要数字ID，部分要字符串
-                    "types": [0]
-                }}
-            }}
-        }};
-        // 这里我们直接调用页面已有的请求方法去拿数据，或者直接用浏览器的 fetch 带上 cookie 请求。
-        // 为保证稳妥，我们直接去页面已加载的数据里找（通常前端会缓存），或者通过页面的 API 模块。
-        
-        // 但最暴力的方法，是让 Playwright 拦截页面后续发出的请求。由于刚才页面刚加载，可能已经请求过了。
-        // 如果没有，我们直接在页面内部用 fetch 重新请求一次：
-        const url = "/cgi-bin/musics.fcg?_webcgikey=GetTrackInfo";
-        const res = await fetch(url, {{
-            method: "POST",
-            headers: {{ "Content-Type": "application/x-www-form-urlencoded" }},
-            body: "data=" + encodeURIComponent(JSON.stringify(reqData))
-        }});
-        return await res.json();
-    }}
-    """
-    try:
-        # 在页面上下文中执行 JS
-        track_json = page.evaluate(js_code)
-        
-        info_map = {}
-        if track_json and track_json.get("req_0", {}).get("code") == 0:
-            track_list = track_json["req_0"]["data"]["tracks"]
-            for track in track_list:
-                mid = str(track.get("mid", ""))
-                name = track.get("name", "未知")
-                # 歌手可能有多位，拼起来
-                singers = [s.get("name", "") for s in track.get("singer", [])]
-                artist = "、".join(singers) if singers else "未知"
-                info_map[mid] = {"song": name, "artist": artist}
-        return info_map
-    except Exception as e:
-        print(f"⚠️ 获取歌曲详情失败: {e}")
-        return {}
+            browser.close()
+            time.sleep(5)
+    return ""
+
+
+def parse_top10(text):
+    if not text:
+        return []
+
+    # 把一整段文字按行分开，去掉空白
+    lines = [l.strip() for l in text.splitlines() if l.strip()]
+    results = []
+
+    # 使用正则匹配，从截图中看，数据一般是：排名(2位数字) -> 歌曲名 -> 歌手名 -> Power指数...
+    for i in range(len(lines) - 3):
+        # 寻找 01, 02 这种格式的排名
+        if re.fullmatch(r"\d{2}", lines[i]):
+            rank = int(lines[i])
+            song = lines[i + 1]
+            artist = lines[i + 2]
+            power_line = lines[i + 3]
+
+            # 提取 Power 后面的数字
+            m = re.search(r"Power指数[：:]\s*([\d,]+)", power_line)
+            if not m:
+                # 如果没带逗号，试试直接找数字
+                m = re.search(r"Power指数.*?(\d+)", power_line)
+
+            if m:
+                power_str = m.group(1).replace(",", "")  # 去掉千分位逗号
+                results.append({
+                    "rank": rank,
+                    "song": song,
+                    "artist": artist,
+                    "power": int(power_str),
+                })
+
+            # 如果找到了 10 条，提前结束
+            if len(results) >= 10:
+                break
+
+    return results
+
+
+# ... 后面的 load_last_snapshot 和 main 函数和你原来的代码完全一样，可以直接用 ...
 
 def load_last_snapshot():
     if not os.path.exists(CSV_FILE):
@@ -149,11 +122,13 @@ def load_last_snapshot():
                 pass
     return snapshot
 
+
 def main():
     print(f"[{datetime.now(BEIJING_TZ):%Y-%m-%d %H:%M:%S}] 开始抓取...")
-    current_data = fetch_data_from_api()
+    text = fetch_rendered_text()
+    current = parse_top10(text)
 
-    if not current_data:
+    if not current:
         print("⚠️ 未解析到任何数据。")
         if not os.path.exists(CSV_FILE):
             with open(CSV_FILE, "w", newline="", encoding="utf-8-sig") as f:
@@ -164,11 +139,10 @@ def main():
     enriched = []
     now_str = datetime.now(BEIJING_TZ).strftime("%Y-%m-%d %H:%M")
 
-    for item in current_data:
-        song = item.get("song", "未知")
+    for item in current:
+        song = item["song"]
         rank = item["rank"]
         power = item["power"]
-        artist = item.get("artist", "未知")
 
         if song in last_snapshot:
             prev = last_snapshot[song]
@@ -188,7 +162,7 @@ def main():
             "排名": rank,
             "排名变化": rank_change_str,
             "歌曲": song,
-            "歌手": artist,
+            "歌手": item["artist"],
             "Power指数": power,
             "涨幅": power_gain_str,
         })
@@ -201,6 +175,7 @@ def main():
         writer.writerows(enriched)
 
     print(f"✅ 成功追加 {len(enriched)} 条数据到 {CSV_FILE}")
+
 
 if __name__ == "__main__":
     main()
